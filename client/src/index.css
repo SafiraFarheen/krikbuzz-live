@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* Editorial Cricbuzz-inspired Light Theme (Default) */
+:root {
+  --bg: #eef1f3;
+  --card: #ffffff;
+  --card-subtle: #f4f6f8;
+  --header: #009270;
+  --brand: #009270;
+  --brand-hover: #007a5e;
+  --brand-soft: #e7f4f0;
+  --brand-ink: #00664e;
+  --border: #d9dfe4;
+  --fg: #182026;
+  --fg-secondary: #3f4b54;
+  --muted: #66737e;
+}
+
+/* Calm Dark Theme */
+html.dark {
+  --bg: #0f1419;
+  --card: #181f26;
+  --card-subtle: #1f2730;
+  --header: #0b5d4a;
+  --brand: #10a37f;
+  --brand-hover: #0d8a6b;
+  --brand-soft: rgba(16, 163, 127, 0.14);
+  --brand-ink: #3fd0a8;
+  --border: #2c3640;
+  --fg: #edf1f4;
+  --fg-secondary: #c5ced6;
+  --muted: #8b98a5;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+  button:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+.kb-card {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  color: var(--fg);
+}
+
+.kb-subtle {
+  background-color: var(--card-subtle);
+  border: 1px solid var(--border);
+  color: var(--fg);
+}
+
+.kb-muted {
+  color: var(--muted);
+}
+
+.kb-secondary {
+  color: var(--fg-secondary);
+}
+
+.kb-divider {
+  border-color: var(--border);
+}
+
+.kb-brand-soft {
+  background-color: var(--brand-soft);
+  color: var(--brand-ink);
+}
+
+.kb-input {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  color: var(--fg);
+}
+.kb-input::placeholder {
+  color: var(--muted);
+}
+.kb-input:focus {
+  outline: none;
+  border-color: var(--brand);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.slim-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 4px;
+}
+.slim-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.slim-scroll::-webkit-scrollbar-thumb {
+  background: rgba(102, 115, 126, 0.35);
+  border-radius: 999px;
+}
+
+@keyframes pulse-live {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.live-dot {
+  animation: pulse-live 1.4s ease-in-out infinite;
+}

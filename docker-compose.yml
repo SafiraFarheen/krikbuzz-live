@@ -1,0 +1,42 @@
+# Optional local multi-instance + Redis setup demonstrating G1 horizontal WebSocket scaling.
+# Usage: docker compose up --build
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api-1:
+    build: .
+    env_file:
+      - ./server/.env
+    environment:
+      INSTANCE_ID: api-1
+      PORT: "4000"
+      REDIS_URL: redis://redis:6379
+      SIMULATOR_ENABLED: "true"
+    ports:
+      - "4000:4000"
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  api-2:
+    build: .
+    env_file:
+      - ./server/.env
+    environment:
+      INSTANCE_ID: api-2
+      PORT: "4001"
+      REDIS_URL: redis://redis:6379
+      SIMULATOR_ENABLED: "false"
+    ports:
+      - "4001:4001"
+    depends_on:
+      redis:
+        condition: service_healthy
