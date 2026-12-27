@@ -1,5 +1,6 @@
 FROM node:22-slim AS builder
 WORKDIR /app
+ENV NODE_ENV=development
 
 # Prisma 6 requires OpenSSL on slim Debian images
 RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates \
@@ -11,8 +12,8 @@ COPY packages/shared/package.json ./packages/shared/
 COPY server/package.json ./server/
 COPY client/package.json ./client/
 
-# Install workspace dependencies needed for server build
-RUN npm install --workspace=packages/shared --workspace=server
+# Install ALL workspace dependencies (including devDependencies: typescript, prisma, @types/*)
+RUN npm install --include=dev --workspace=packages/shared --workspace=server
 
 # Copy source & Prisma schema
 COPY packages/shared ./packages/shared
