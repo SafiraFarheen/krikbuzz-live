@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, CheckCircle2, Lock, Trophy } from "lucide-react";
+import { AlertCircle, CheckCircle2, Lock, Target, Trophy } from "lucide-react";
 import { PREDICTION_BUCKETS } from "@krikbuzz/shared";
 import { api, ApiError } from "../api/client.ts";
 import type { ScoredToast } from "../hooks/useMatchRealtime.ts";
@@ -11,30 +11,29 @@ import type {
   PublicUser,
 } from "../types.ts";
 
-interface PredictionsPanelProps {
+interface PredictCardProps {
   matchId: string;
   snapshot: MatchSnapshotResponse;
-  leaderboard: LeaderboardEntry[];
   lastScored: ScoredToast | null;
   user: PublicUser | null;
   onRequireAuth: () => void;
 }
 
-const BUCKET_META: Record<PredictionBucket, { label: string; hint: string }> = {
-  "0-5": { label: "0–5", hint: "Tight" },
-  "6-10": { label: "6–10", hint: "Steady" },
-  "11+": { label: "11+", hint: "Big over" },
+const BUCKET_LABELS: Record<PredictionBucket, string> = {
+  "0-5": "0 – 5",
+  "6-10": "6 – 10",
+  "11+": "11+",
 };
 
-export function PredictionsPanel({
+export function PredictCard({
   matchId,
   snapshot,
-  leaderboard,
   lastScored,
   user,
   onRequireAuth,
-}: PredictionsPanelProps) {
+}: PredictCardProps) {
   const [myPredictions, setMyPredictions] = useState<PredictionDTO[]>([]);
+  const [selectedBucket, setSelectedBucket] = useState<PredictionBucket>("6-10");
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
@@ -63,21 +62,21 @@ export function PredictionsPanel({
       ? myPredictions.find((p) => p.innings === openInnings && p.over === openOver)
       : undefined;
 
-  async function handlePick(bucket: PredictionBucket) {
+  async function handleSubmit() {
     if (!user) {
       onRequireAuth();
       return;
     }
-    if (!openInnings || !openOver) return;
+    if (!openInnings || !openOver || currentPick) return;
 
     setSubmitting(true);
     setFeedback(null);
     try {
-      const res = await api.submitPrediction(matchId, openInnings, openOver, bucket);
+      const res = await api.submitPrediction(matchId, openInnings, openOver, selectedBucket);
       setMyPredictions((prev) => [...prev, res.prediction]);
       setFeedback({
         type: "ok",
-        text: `Locked ${bucket} runs for Inn ${openInnings}, Over ${openOver}.`,
+        text: `Locked ${selectedBucket} runs for Inn ${openInnings}, Over ${openOver}!`,
       });
     } catch (err) {
       setFeedback({
@@ -90,176 +89,225 @@ export function PredictionsPanel({
   }
 
   return (
-    <div className="space-y-3">
-      <section className="kb-card overflow-hidden rounded-xl p-4">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h3 className="text-xs font-bold uppercase tracking-wider">Over Prediction</h3>
-            <p className="kb-muted font-num mt-0.5 text-[11px]">Exact +10 · Adjacent +3</p>
-          </div>
-          {openInnings && openOver ? (
-            <span className="font-num kb-accent-soft shrink-0 rounded-md px-2 py-0.5 text-[10px] font-semibold">
-              I{openInnings} · O{openOver}
-            </span>
-          ) : (
-            <span className="kb-elevated kb-muted inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold">
-              <Lock className="h-3 w-3" aria-hidden="true" />
-              Locked
-            </span>
-          )}
-        </div>
-
-        {lastScored && (
-          <div className="font-num kb-accent-soft mt-3 rounded-lg px-3 py-2 text-[11px]">
-            I{lastScored.innings}·O{lastScored.over}: <strong>{lastScored.actualRuns} runs</strong>{" "}
-            → bucket <strong>{lastScored.winningBucket}</strong>
-          </div>
-        )}
-
-        {openInnings && openOver ? (
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            {PREDICTION_BUCKETS.map((bucket) => {
-              const picked = currentPick?.bucket === bucket;
-              const disabled = submitting || Boolean(currentPick);
-              return (
-                <button
-                  key={bucket}
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => void handlePick(bucket)}
-                  style={
-                    picked
-                      ? {
-                          backgroundColor: "var(--accent-soft)",
-                          borderColor: "var(--accent)",
-                          color: "var(--accent-ink)",
-                        }
-                      : undefined
-                  }
-                  className={`rounded-lg border px-2 py-3 text-center transition ${
-                    picked
-                      ? "border-[var(--accent)]"
-                      : currentPick
-                        ? "kb-elevated kb-muted cursor-not-allowed opacity-55"
-                        : "kb-elevated hover:border-[var(--accent)]"
-                  }`}
-                >
-                  <div className="font-num text-sm font-bold">{BUCKET_META[bucket].label}</div>
-                  <div className="kb-muted mt-0.5 truncate text-[10px]">
-                    {picked ? "Locked ✓" : BUCKET_META[bucket].hint}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="kb-elevated kb-muted mt-3 rounded-lg p-3 text-center text-xs">
-            All overs have started. Predictions reopen next cycle.
-          </p>
-        )}
-
-        {!user && openInnings && openOver && (
-          <p className="kb-muted mt-2.5 text-center text-[11px]">
-            <button
-              type="button"
-              onClick={onRequireAuth}
-              className="font-semibold underline-offset-2 hover:underline"
-              style={{ color: "var(--accent-ink)" }}
-            >
-              Log in
-            </button>{" "}
-            to submit your prediction.
-          </p>
-        )}
-
-        {feedback && (
-          <div
-            role="status"
-            className={`mt-3 flex items-center gap-2 rounded-lg px-3 py-2 text-xs ${
-              feedback.type === "ok" ? "kb-accent-soft" : "kb-danger-soft"
-            }`}
-          >
-            {feedback.type === "ok" ? (
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            ) : (
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            )}
-            <span className="min-w-0 break-words">{feedback.text}</span>
-          </div>
-        )}
-
-        {myPredictions.length > 0 && (
-          <div className="kb-divider mt-3 border-t pt-2.5">
-            <div className="kb-muted mb-1.5 text-[10px] font-bold uppercase tracking-wider">
-              Your picks
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {myPredictions.map((p) => (
-                <span
-                  key={p.id}
-                  className="font-num kb-elevated rounded-md px-2 py-0.5 text-[10px] font-medium"
-                >
-                  I{p.innings}·O{p.over}: {p.bucket}
-                  {p.pointsAwarded !== null ? ` (+${p.pointsAwarded})` : ""}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-      </section>
-
-      <section className="kb-card overflow-hidden rounded-xl p-4">
+    <section className="kb-card overflow-hidden rounded-2xl p-4">
+      <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Trophy className="h-4 w-4" style={{ color: "var(--accent-ink)" }} aria-hidden="true" />
-          <h3 className="text-xs font-bold uppercase tracking-wider">Leaderboard</h3>
+          <Target className="h-4 w-4 shrink-0" style={{ color: "var(--accent-ink)" }} aria-hidden="true" />
+          <h3 className="text-sm font-bold tracking-tight">Predict Next Over</h3>
         </div>
-
-        {leaderboard.length === 0 ? (
-          <p className="kb-elevated kb-muted mt-3 rounded-lg p-4 text-center text-xs">
-            No scored predictions yet.
-          </p>
+        {openInnings && openOver ? (
+          <span
+            className="font-num shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold"
+            style={{ backgroundColor: "var(--danger-soft)", color: "var(--danger)" }}
+          >
+            I{openInnings} · Over {openOver}
+          </span>
         ) : (
-          <div className="kb-divider mt-3 overflow-hidden rounded-lg border">
-            <table className="w-full text-left text-xs">
-              <thead
-                className="kb-muted kb-divider border-b text-[10px] font-semibold uppercase tracking-wider"
-                style={{ backgroundColor: "var(--elevated)" }}
-              >
-                <tr>
-                  <th className="font-num px-3 py-2">#</th>
-                  <th className="px-2 py-2">Fan</th>
-                  <th className="font-num px-2 py-2 text-right">Exact</th>
-                  <th className="font-num px-3 py-2 text-right">Pts</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y kb-divider">
-                {leaderboard.map((row) => (
-                  <tr
-                    key={row.userId}
-                    style={
-                      user?.id === row.userId
-                        ? { backgroundColor: "var(--accent-soft)" }
-                        : undefined
-                    }
-                  >
-                    <td className="font-num kb-muted px-3 py-2 font-semibold">{row.rank}</td>
-                    <td className="max-w-[130px] truncate px-2 py-2 font-semibold">{row.name}</td>
-                    <td className="font-num kb-muted px-2 py-2 text-right">
-                      {row.exactHits}/{row.predictions}
-                    </td>
-                    <td
-                      className="font-num px-3 py-2 text-right font-bold"
-                      style={{ color: "var(--accent-ink)" }}
-                    >
-                      {row.points}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <span className="kb-elevated kb-muted inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold">
+            <Lock className="h-3 w-3" aria-hidden="true" />
+            Locked
+          </span>
         )}
-      </section>
+      </div>
+
+      <p className="kb-muted mt-1.5 text-xs">
+        {openInnings && openOver
+          ? `Runs in next over (Over ${openOver}) · Exact +10, Adjacent +3`
+          : "All overs started — reopens next cycle"}
+      </p>
+
+      {lastScored && (
+        <div className="font-num kb-accent-soft mt-2.5 rounded-xl px-3 py-2 text-[11px]">
+          Over {lastScored.over}: <strong>{lastScored.actualRuns} runs</strong> →{" "}
+          <strong>{lastScored.winningBucket}</strong>
+        </div>
+      )}
+
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {PREDICTION_BUCKETS.map((bucket) => {
+          const isPicked = currentPick?.bucket === bucket;
+          const isSelected = currentPick ? isPicked : selectedBucket === bucket;
+          return (
+            <button
+              key={bucket}
+              type="button"
+              disabled={submitting || Boolean(currentPick) || !openOver}
+              onClick={() => setSelectedBucket(bucket)}
+              style={
+                isSelected
+                  ? {
+                      backgroundColor: "var(--accent)",
+                      color: "#04231B",
+                      borderColor: "var(--accent)",
+                    }
+                  : undefined
+              }
+              className={`font-num rounded-xl border py-2.5 text-center text-xs font-bold transition ${
+                isSelected
+                  ? "shadow-sm"
+                  : currentPick
+                    ? "kb-elevated kb-muted cursor-not-allowed opacity-50"
+                    : "kb-elevated hover:border-[var(--accent)]"
+              }`}
+            >
+              {BUCKET_LABELS[bucket]}
+            </button>
+          );
+        })}
+      </div>
+
+      <button
+        type="button"
+        disabled={submitting || Boolean(currentPick) || !openOver}
+        onClick={() => void handleSubmit()}
+        className="kb-btn-primary mt-3 w-full rounded-xl py-2.5 text-xs font-bold"
+      >
+        {!user
+          ? "Log in to Predict"
+          : currentPick
+            ? `Locked: ${BUCKET_LABELS[currentPick.bucket]} runs ✓`
+            : submitting
+              ? "Submitting…"
+              : "Submit Prediction"}
+      </button>
+
+      {feedback && (
+        <div
+          role="status"
+          className={`mt-2.5 flex items-center gap-2 rounded-xl px-3 py-2 text-xs ${
+            feedback.type === "ok" ? "kb-accent-soft" : "kb-danger-soft"
+          }`}
+        >
+          {feedback.type === "ok" ? (
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          ) : (
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          )}
+          <span className="min-w-0 break-words">{feedback.text}</span>
+        </div>
+      )}
+
+      {myPredictions.length > 0 && (
+        <div className="kb-divider mt-3 flex flex-wrap gap-1.5 border-t pt-2.5">
+          {myPredictions.map((p) => (
+            <span
+              key={p.id}
+              className="font-num kb-elevated rounded-md px-2 py-0.5 text-[10px] font-medium"
+            >
+              I{p.innings}·O{p.over}: {p.bucket}
+              {p.pointsAwarded !== null ? ` (+${p.pointsAwarded})` : ""}
+            </span>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+interface LeaderboardCardProps {
+  leaderboard: LeaderboardEntry[];
+  user: PublicUser | null;
+  onViewAll?: () => void;
+  maxRows?: number;
+}
+
+export function LeaderboardCard({
+  leaderboard,
+  user,
+  onViewAll,
+  maxRows = 5,
+}: LeaderboardCardProps) {
+  const rows = maxRows ? leaderboard.slice(0, maxRows) : leaderboard;
+
+  function rankStyle(rank: number): React.CSSProperties {
+    if (rank === 1) return { backgroundColor: "#F59E0B", color: "#1C1302" };
+    if (rank === 2) return { backgroundColor: "#94A3B8", color: "#0F172A" };
+    if (rank === 3) return { backgroundColor: "#C2784A", color: "#1C0F06" };
+    return { backgroundColor: "var(--elevated)", color: "var(--text-muted)" };
+  }
+
+  return (
+    <section className="kb-card overflow-hidden rounded-2xl p-4">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Trophy className="h-4 w-4 text-amber-400" aria-hidden="true" />
+          <h3 className="text-sm font-bold tracking-tight">Leaderboard</h3>
+        </div>
+        {onViewAll && leaderboard.length > maxRows && (
+          <button
+            type="button"
+            onClick={onViewAll}
+            className="text-[11px] font-semibold hover:underline"
+            style={{ color: "var(--accent-ink)" }}
+          >
+            View All →
+          </button>
+        )}
+      </div>
+
+      {rows.length === 0 ? (
+        <p className="kb-elevated kb-muted mt-3 rounded-xl p-4 text-center text-xs">
+          No scored predictions yet.
+        </p>
+      ) : (
+        <div className="mt-3 space-y-1.5">
+          <div className="kb-muted flex justify-between px-2 text-[10px] font-semibold uppercase tracking-wider">
+            <span># &nbsp; Fan</span>
+            <span>Points</span>
+          </div>
+          {rows.map((row) => {
+            const isMe = user?.id === row.userId;
+            return (
+              <div
+                key={row.userId}
+                style={
+                  isMe
+                    ? {
+                        backgroundColor: "var(--accent-soft)",
+                        border: "1px solid var(--accent-secondary)",
+                      }
+                    : undefined
+                }
+                className="flex items-center justify-between gap-2 rounded-xl px-2 py-2 transition-colors hover:bg-[var(--elevated)]/60"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    className="font-num flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold"
+                    style={rankStyle(row.rank)}
+                  >
+                    {row.rank}
+                  </span>
+                  <span className="truncate text-xs font-semibold">
+                    {row.name}
+                    {isMe && (
+                      <span className="ml-1 text-[10px]" style={{ color: "var(--accent-ink)" }}>
+                        (you)
+                      </span>
+                    )}
+                  </span>
+                </div>
+                <span className="font-num shrink-0 text-xs font-bold">{row.points}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Combined mobile wrapper keeping mobile view clean. */
+export function PredictionsPanel(props: PredictCardProps & { leaderboard: LeaderboardEntry[] }) {
+  return (
+    <div className="space-y-3">
+      <PredictCard
+        matchId={props.matchId}
+        snapshot={props.snapshot}
+        lastScored={props.lastScored}
+        user={props.user}
+        onRequireAuth={props.onRequireAuth}
+      />
+      <LeaderboardCard leaderboard={props.leaderboard} user={props.user} maxRows={20} />
     </div>
   );
 }

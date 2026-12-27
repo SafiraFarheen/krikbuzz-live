@@ -11,15 +11,15 @@ interface MatchTickerProps {
 
 function shortTeamsLabel(rm: RealCricketMatch): string {
   if (rm.teamInfo.length >= 2 && rm.teamInfo[0].shortname && rm.teamInfo[1].shortname) {
-    return `${rm.teamInfo[0].shortname} v ${rm.teamInfo[1].shortname}`;
+    return `${rm.teamInfo[0].shortname} vs ${rm.teamInfo[1].shortname}`;
   }
   if (rm.teams.length >= 2) {
-    return `${rm.teams[0].slice(0, 9)} v ${rm.teams[1].slice(0, 9)}`;
+    return `${rm.teams[0].slice(0, 3).toUpperCase()} vs ${rm.teams[1].slice(0, 3).toUpperCase()}`;
   }
-  return rm.name.slice(0, 20);
+  return rm.name.slice(0, 16);
 }
 
-/** Compact horizontal match strip for quick switching between live demo & real scores. */
+/** Pill-style match ticker matching the broadcast mockup. */
 export function MatchTicker({
   matches,
   selectedMatchId,
@@ -32,7 +32,7 @@ export function MatchTicker({
     api
       .getRealLiveScores()
       .then((res) => {
-        if (res.enabled) setRealMatches(res.matches.slice(0, 5));
+        if (res.enabled) setRealMatches(res.matches.slice(0, 6));
       })
       .catch(() => {});
   }, []);
@@ -42,9 +42,9 @@ export function MatchTicker({
   return (
     <div
       className="kb-divider w-full max-w-full overflow-hidden border-b"
-      style={{ backgroundColor: "var(--card)" }}
+      style={{ backgroundColor: "var(--bg)" }}
     >
-      <div className="mx-auto flex w-full max-w-6xl items-center overflow-x-auto px-3 sm:px-5 slim-scroll">
+      <div className="mx-auto flex w-full max-w-[1280px] items-center gap-2 overflow-x-auto px-3 py-2.5 sm:px-5 slim-scroll">
         {matches.map((m) => {
           const active = m.id === selectedMatchId;
           return (
@@ -52,22 +52,29 @@ export function MatchTicker({
               key={m.id}
               type="button"
               onClick={() => onSelectMatch(m.id)}
-              className="kb-divider shrink-0 border-r px-3.5 py-2 text-left text-[11px] transition hover:bg-[var(--elevated)]"
               style={
                 active
                   ? {
-                      backgroundColor: "var(--elevated)",
-                      boxShadow: "inset 0 -2px 0 var(--accent)",
+                      backgroundColor: "var(--accent-soft)",
+                      borderColor: "var(--accent)",
                     }
                   : undefined
               }
+              className="kb-card inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-[11px] transition hover:border-[var(--accent)]"
             >
-              <span className="font-bold uppercase tracking-wide" style={{ color: "var(--text)" }}>
-                {m.teamAShort} v {m.teamBShort}
+              {m.id === "demo" && (
+                <span
+                  className="h-1.5 w-1.5 rounded-full live-dot"
+                  style={{ backgroundColor: "var(--accent)" }}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="font-bold uppercase tracking-wide">
+                {m.teamAShort} vs {m.teamBShort}
               </span>
               <span
-                className="font-num ml-2 font-semibold"
-                style={{ color: active ? "var(--accent-ink)" : "var(--text-secondary)" }}
+                className="font-num font-semibold"
+                style={{ color: active ? "var(--accent-ink)" : "var(--text-muted)" }}
               >
                 {m.summary.runs}/{m.summary.wickets} ({m.summary.overs})
               </span>
@@ -81,21 +88,20 @@ export function MatchTicker({
             type="button"
             onClick={() => onSelectRealMatch(rm.id)}
             title={rm.name}
-            className="kb-divider shrink-0 max-w-[220px] truncate border-r px-3.5 py-2 text-left text-[11px] transition hover:bg-[var(--elevated)]"
+            className="kb-card inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-[11px] transition hover:border-[var(--accent)]"
           >
             {rm.state === "live" && (
               <span
-                className="mr-1.5 inline-block rounded px-1 py-0.5 text-[9px] font-bold uppercase leading-none"
-                style={{ backgroundColor: "var(--danger-soft)", color: "var(--danger)" }}
-              >
-                Live
-              </span>
+                className="h-1.5 w-1.5 rounded-full live-dot"
+                style={{ backgroundColor: "var(--danger)" }}
+                aria-hidden="true"
+              />
             )}
             <span className="font-semibold" style={{ color: "var(--text-secondary)" }}>
               {shortTeamsLabel(rm)}
             </span>
             {rm.score[0] && (
-              <span className="font-num kb-muted ml-1.5">
+              <span className="font-num kb-muted">
                 {rm.score[0].runs}/{rm.score[0].wickets}
               </span>
             )}

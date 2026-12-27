@@ -1,15 +1,27 @@
-import { useEffect, useState } from "react";
-import { AlertTriangle } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  BarChart3,
+  Globe,
+  MessageSquare,
+  MessageSquareText,
+  Sparkles,
+  Trophy,
+} from "lucide-react";
 import { api } from "./api/client.ts";
 import { AdminControls } from "./components/AdminControls.tsx";
 import { AskMatchPanel } from "./components/AskMatchPanel.tsx";
 import { AuthModal, type AuthModalMode } from "./components/AuthModal.tsx";
 import { BallFeed } from "./components/BallFeed.tsx";
 import { FanChatPanel } from "./components/FanChatPanel.tsx";
-import { Header } from "./components/Header.tsx";
+import { Header, type TopNavSection } from "./components/Header.tsx";
 import { InningsSummaryCard } from "./components/InningsSummaryCard.tsx";
 import { MatchTicker } from "./components/MatchTicker.tsx";
-import { PredictionsPanel } from "./components/PredictionsPanel.tsx";
+import {
+  LeaderboardCard,
+  PredictCard,
+  PredictionsPanel,
+} from "./components/PredictionsPanel.tsx";
 import { RealMatchesPanel } from "./components/RealMatchesPanel.tsx";
 import { Scoreboard } from "./components/Scoreboard.tsx";
 import { ScorecardTables } from "./components/ScorecardTables.tsx";
@@ -17,8 +29,7 @@ import { useAuth } from "./hooks/useAuth.ts";
 import { useMatchRealtime } from "./hooks/useMatchRealtime.ts";
 import type { MatchListItem } from "./types.ts";
 
-type MainTab = "feed" | "scorecard" | "real" | "predict" | "chat" | "ask";
-type RailTab = "predict" | "chat" | "ask";
+type MainTab = "feed" | "scorecard" | "insights" | "chat" | "real" | "predict" | "ask";
 type Theme = "dark" | "light";
 
 export default function App() {
@@ -27,8 +38,9 @@ export default function App() {
     const params = new URLSearchParams(window.location.search);
     return params.get("match") || "demo";
   });
+  const [activeNav, setActiveNav] = useState<TopNavSection>("live");
   const [mainTab, setMainTab] = useState<MainTab>("feed");
-  const [railTab, setRailTab] = useState<RailTab>("predict");
+  const [showAiBadges, setShowAiBadges] = useState(true);
   const [selectedRealMatchId, setSelectedRealMatchId] = useState<string | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<AuthModalMode>("login");
@@ -59,26 +71,58 @@ export default function App() {
       .catch(() => {});
   }, [selectedMatchId, rt.snapshot?.summary.runs]);
 
+  const currentOverBalls = useMemo(() => {
+    if (!rt.snapshot || rt.balls.length === 0) return [];
+    const activeInn = rt.snapshot.match.currentInnings;
+    const innBalls = rt.balls.filter((b) => b.innings === activeInn);
+    if (innBalls.length === 0) return [];
+    const latestOver = innBalls[0].over;
+    return innBalls
+      .filter((b) => b.over === latestOver)
+      .slice()
+      .sort((a, b) => a.seq - b.seq);
+  }, [rt.balls, rt.snapshot]);
+
   function openAuth(mode: AuthModalMode = "login") {
     setAuthMode(mode);
     setAuthOpen(true);
   }
 
-  const tabs: Array<{ id: MainTab; label: string; mobileOnly?: boolean }> = [
-    { id: "feed", label: "Commentary" },
-    { id: "scorecard", label: "Scorecard" },
-    { id: "real", label: "Real Matches" },
-    { id: "predict", label: "Predict", mobileOnly: true },
-    { id: "chat", label: "Chat", mobileOnly: true },
-    { id: "ask", label: "Ask", mobileOnly: true },
+  function handleTopNav(section: TopNavSection) {
+    setActiveNav(section);
+    if (section === "live") {
+      setMainTab("feed");
+    } else if (section === "matches") {
+      setMainTab("real");
+    } else if (section === "leaderboard") {
+      setMainTab("predict");
+    } else if (section === "insights") {
+      setMainTab("insights");
+    }
+  }
+
+  const tabs: Array<{
+    id: MainTab;
+    label: string;
+    icon: typeof MessageSquareText;
+    count?: number;
+    mobileOnly?: boolean;
+  }> = [
+    { id: "feed", label: "Commentary", icon: MessageSquareText },
+    { id: "scorecard", label: "Scorecard", icon: BarChart3 },
+    { id: "insights", label: "Insights", icon: Sparkles },
+    { id: "chat", label: "Chat", icon: MessageSquare, count: rt.chatMessages.length },
+    { id: "real", label: "Matches", icon: Globe, mobileOnly: true },
+    { id: "predict", label: "Predict", icon: Trophy, mobileOnly: true },
+    { id: "ask", label: "Ask", icon: Sparkles, mobileOnly: true },
   ];
 
   return (
-    <div className="min-h-screen pb-20 lg:pb-8">
+    <div className="min-h-screen pb-16 lg:pb-10">
       <Header
-        matches={matches}
+        activeNav={activeNav}
+        onSelectNav={handleTopNav}
         selectedMatchId={selectedMatchId}
-        onSelectMatch={setSelectedMatchId}
         connection={rt.connection}
         instanceId={rt.instanceId}
         user={auth.user}
@@ -94,31 +138,33 @@ export default function App() {
         onSelectMatch={(id) => {
           setSelectedMatchId(id);
           setSelectedRealMatchId(null);
+          setActiveNav("live");
           if (mainTab === "real") setMainTab("feed");
         }}
         onSelectRealMatch={(realId) => {
           setSelectedRealMatchId(realId);
+          setActiveNav("matches");
           setMainTab("real");
         }}
       />
 
-      <main className="mx-auto w-full max-w-6xl overflow-x-clip px-3 pt-3 sm:px-4 sm:pt-4">
+      <main className="mx-auto w-full max-w-[1280px] overflow-x-clip px-3 pt-4 sm:px-5">
         {rt.loading && !rt.snapshot ? (
           <div className="space-y-4" aria-busy="true" aria-label="Loading match centre">
-            <div className="kb-card h-52 animate-pulse rounded-xl" />
+            <div className="kb-card h-64 animate-pulse rounded-2xl" />
             <div className="grid gap-4 lg:grid-cols-12">
-              <div className="space-y-2.5 lg:col-span-7 xl:col-span-8">
+              <div className="space-y-2.5 lg:col-span-8">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="kb-card h-16 animate-pulse rounded-xl" />
+                  <div key={i} className="kb-card h-16 animate-pulse rounded-2xl" />
                 ))}
               </div>
-              <div className="kb-card hidden h-72 animate-pulse rounded-xl lg:col-span-5 lg:block xl:col-span-4" />
+              <div className="kb-card hidden h-80 animate-pulse rounded-2xl lg:col-span-4 lg:block" />
             </div>
           </div>
         ) : rt.error && !rt.snapshot ? (
           <div
             role="alert"
-            className="kb-card mx-auto mt-10 max-w-md rounded-xl p-6 text-center"
+            className="kb-card mx-auto mt-10 max-w-md rounded-2xl p-6 text-center"
             style={{ borderColor: "var(--danger)" }}
           >
             <AlertTriangle
@@ -131,7 +177,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => void rt.refreshSnapshot()}
-              className="kb-btn-primary mt-4 rounded-lg px-4 py-2 text-xs font-bold"
+              className="kb-btn-primary mt-4 rounded-xl px-4 py-2 text-xs font-bold"
             >
               Try again
             </button>
@@ -139,154 +185,199 @@ export default function App() {
         ) : (
           rt.snapshot && (
             <div className="grid w-full min-w-0 gap-4 lg:grid-cols-12">
-              {/* Left primary column */}
-              <div className="min-w-0 w-full space-y-3.5 lg:col-span-7 xl:col-span-8">
+              {/* Left main column */}
+              <div className="min-w-0 w-full space-y-4 lg:col-span-8">
                 <Scoreboard
                   snapshot={rt.snapshot}
                   latestBall={rt.balls[0] ?? null}
                   isFromCache={rt.isFromCache}
                   cachedAt={rt.cachedAt}
                   replayedCount={rt.replayedCount}
+                  currentOverBalls={currentOverBalls}
+                  theme={theme}
                 />
 
                 {auth.user?.role === "admin" && <AdminControls matchId={selectedMatchId} />}
 
-                {/* G2 AI Innings Summaries */}
-                <InningsSummaryCard summaries={rt.summaries} />
+                {/* Unified Tabbed Panel (Commentary · Scorecard · Insights · Chat) */}
+                <div className="kb-card w-full min-w-0 overflow-hidden rounded-2xl">
+                  <div
+                    className="kb-divider flex w-full min-w-0 flex-wrap items-center justify-between gap-2 border-b px-2 sm:px-3"
+                    style={{ backgroundColor: "color-mix(in srgb, var(--elevated) 55%, var(--card))" }}
+                  >
+                    <div
+                      role="tablist"
+                      aria-label="Match views"
+                      className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto slim-scroll"
+                    >
+                      {tabs.map((tab) => {
+                        const Icon = tab.icon;
+                        const active = mainTab === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            role="tab"
+                            aria-selected={active}
+                            type="button"
+                            onClick={() => {
+                              setMainTab(tab.id);
+                              if (tab.id === "real") setActiveNav("matches");
+                              else if (tab.id === "insights") setActiveNav("insights");
+                              else if (tab.id === "predict") setActiveNav("leaderboard");
+                              else setActiveNav("live");
+                            }}
+                            style={
+                              active
+                                ? {
+                                    borderColor: "var(--accent)",
+                                    color: "var(--accent-ink)",
+                                    backgroundColor: "var(--accent-soft)",
+                                  }
+                                : undefined
+                            }
+                            className={`inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-3 text-xs font-semibold transition ${
+                              tab.mobileOnly ? "lg:hidden" : ""
+                            } ${
+                              active ? "" : "border-transparent kb-muted hover:text-[var(--text)]"
+                            }`}
+                          >
+                            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                            {tab.label}
+                            {typeof tab.count === "number" && (
+                              <span
+                                className="font-num rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none"
+                                style={{
+                                  backgroundColor: "var(--accent-soft)",
+                                  color: "var(--accent-ink)",
+                                }}
+                              >
+                                {tab.count}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
 
-                {/* Navigation tabs */}
-                <div
-                  role="tablist"
-                  aria-label="Match views"
-                  className="kb-divider flex w-full min-w-0 gap-1 overflow-x-auto border-b slim-scroll"
-                >
-                  {tabs.map((tab) => {
-                    const active = mainTab === tab.id;
-                    return (
+                    {/* Working AI Commentary badge toggle */}
+                    {mainTab === "feed" && (
                       <button
-                        key={tab.id}
-                        role="tab"
-                        aria-selected={active}
                         type="button"
-                        onClick={() => setMainTab(tab.id)}
-                        style={
-                          active
-                            ? { borderColor: "var(--accent)", color: "var(--accent-ink)" }
-                            : undefined
-                        }
-                        className={`shrink-0 border-b-2 px-2.5 py-2.5 text-xs font-bold transition sm:px-3.5 ${
-                          tab.mobileOnly ? "lg:hidden" : ""
-                        } ${
-                          active
-                            ? ""
-                            : "border-transparent kb-muted hover:text-[var(--text)]"
-                        }`}
+                        role="switch"
+                        aria-checked={showAiBadges}
+                        onClick={() => setShowAiBadges((prev) => !prev)}
+                        className="kb-elevated hidden shrink-0 items-center gap-2 rounded-full px-2.5 py-1 text-[11px] font-semibold transition hover:border-[var(--accent)] sm:inline-flex"
                       >
-                        {tab.label}
+                        <Sparkles
+                          className="h-3 w-3"
+                          style={{ color: showAiBadges ? "var(--accent-ink)" : "var(--text-muted)" }}
+                          aria-hidden="true"
+                        />
+                        <span>AI Commentary</span>
+                        <span
+                          className="relative inline-flex h-4 w-7 items-center rounded-full transition-colors"
+                          style={{
+                            backgroundColor: showAiBadges ? "var(--accent)" : "var(--border)",
+                          }}
+                        >
+                          <span
+                            className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
+                              showAiBadges ? "translate-x-3.5" : "translate-x-0.5"
+                            }`}
+                          />
+                        </span>
                       </button>
-                    );
-                  })}
-                </div>
+                    )}
+                  </div>
 
-                {/* Active primary tab content */}
-                <div role="tabpanel">
-                  {mainTab === "feed" && <BallFeed balls={rt.balls} loading={rt.loading} />}
-                  {mainTab === "scorecard" && <ScorecardTables inningsList={rt.snapshot.innings} />}
-                  {mainTab === "real" && (
-                    <RealMatchesPanel
-                      selectedRealMatchId={selectedRealMatchId}
-                      onSelectRealMatch={setSelectedRealMatchId}
-                      onOpenDemoMatch={() => {
-                        setSelectedMatchId("demo");
-                        setMainTab("feed");
-                      }}
-                    />
-                  )}
-                  {mainTab === "predict" && (
-                    <div className="lg:hidden">
-                      <PredictionsPanel
-                        matchId={selectedMatchId}
-                        snapshot={rt.snapshot}
-                        leaderboard={rt.leaderboard}
-                        lastScored={rt.lastScored}
-                        user={auth.user}
-                        onRequireAuth={() => openAuth("login")}
+                  {/* Active tab panel body */}
+                  <div role="tabpanel">
+                    {mainTab === "feed" && (
+                      <BallFeed
+                        balls={rt.balls}
+                        loading={rt.loading}
+                        showAiBadges={showAiBadges}
                       />
-                    </div>
-                  )}
-                  {mainTab === "chat" && (
-                    <div className="lg:hidden">
-                      <FanChatPanel
-                        matchId={selectedMatchId}
-                        messages={rt.chatMessages}
-                        user={auth.user}
-                        onRequireAuth={() => openAuth("login")}
-                      />
-                    </div>
-                  )}
-                  {mainTab === "ask" && (
-                    <div className="lg:hidden">
-                      <AskMatchPanel matchId={selectedMatchId} />
-                    </div>
-                  )}
+                    )}
+                    {mainTab === "scorecard" && (
+                      <div className="p-3 sm:p-4">
+                        <ScorecardTables inningsList={rt.snapshot.innings} />
+                      </div>
+                    )}
+                    {mainTab === "insights" && (
+                      <div className="space-y-3 p-3 sm:p-4">
+                        {rt.summaries.length > 0 ? (
+                          <InningsSummaryCard summaries={rt.summaries} />
+                        ) : (
+                          <div className="kb-elevated kb-muted rounded-xl p-6 text-center text-xs">
+                            AI innings summaries appear automatically at the end of each innings.
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    {mainTab === "chat" && (
+                      <div className="p-3 sm:p-4">
+                        <FanChatPanel
+                          matchId={selectedMatchId}
+                          messages={rt.chatMessages}
+                          user={auth.user}
+                          onRequireAuth={() => openAuth("login")}
+                        />
+                      </div>
+                    )}
+                    {mainTab === "real" && (
+                      <div className="p-3 sm:p-4">
+                        <RealMatchesPanel
+                          selectedRealMatchId={selectedRealMatchId}
+                          onSelectRealMatch={setSelectedRealMatchId}
+                          onOpenDemoMatch={() => {
+                            setSelectedMatchId("demo");
+                            setActiveNav("live");
+                            setMainTab("feed");
+                          }}
+                        />
+                      </div>
+                    )}
+                    {mainTab === "predict" && (
+                      <div className="p-3 sm:p-4">
+                        <PredictionsPanel
+                          matchId={selectedMatchId}
+                          snapshot={rt.snapshot}
+                          leaderboard={rt.leaderboard}
+                          lastScored={rt.lastScored}
+                          user={auth.user}
+                          onRequireAuth={() => openAuth("login")}
+                        />
+                      </div>
+                    )}
+                    {mainTab === "ask" && (
+                      <div className="p-3 sm:p-4">
+                        <AskMatchPanel matchId={selectedMatchId} />
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              {/* Sticky right rail on desktop */}
-              <aside className="hidden min-w-0 space-y-3 lg:col-span-5 lg:block xl:col-span-4">
-                <div className="sticky top-[70px] space-y-3">
-                  <div
-                    role="tablist"
-                    aria-label="Interactive match panels"
-                    className="kb-card grid grid-cols-3 rounded-xl p-1"
-                  >
-                    {(
-                      [
-                        { id: "predict", label: "Predict" },
-                        { id: "chat", label: "Chat" },
-                        { id: "ask", label: "Ask" },
-                      ] as const
-                    ).map((t) => {
-                      const active = railTab === t.id;
-                      return (
-                        <button
-                          key={t.id}
-                          role="tab"
-                          aria-selected={active}
-                          type="button"
-                          onClick={() => setRailTab(t.id)}
-                          className={`rounded-lg py-2 text-xs font-bold transition ${
-                            active
-                              ? "kb-btn-primary"
-                              : "kb-muted hover:text-[var(--text)]"
-                          }`}
-                        >
-                          {t.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {railTab === "predict" && (
-                    <PredictionsPanel
-                      matchId={selectedMatchId}
-                      snapshot={rt.snapshot}
-                      leaderboard={rt.leaderboard}
-                      lastScored={rt.lastScored}
-                      user={auth.user}
-                      onRequireAuth={() => openAuth("login")}
-                    />
-                  )}
-                  {railTab === "chat" && (
-                    <FanChatPanel
-                      matchId={selectedMatchId}
-                      messages={rt.chatMessages}
-                      user={auth.user}
-                      onRequireAuth={() => openAuth("login")}
-                    />
-                  )}
-                  {railTab === "ask" && <AskMatchPanel matchId={selectedMatchId} />}
-                </div>
+              {/* Stacked broadcast right sidebar on desktop */}
+              <aside className="hidden min-w-0 space-y-4 lg:col-span-4 lg:block">
+                <AskMatchPanel matchId={selectedMatchId} />
+                <PredictCard
+                  matchId={selectedMatchId}
+                  snapshot={rt.snapshot}
+                  lastScored={rt.lastScored}
+                  user={auth.user}
+                  onRequireAuth={() => openAuth("login")}
+                />
+                <LeaderboardCard
+                  leaderboard={rt.leaderboard}
+                  user={auth.user}
+                  maxRows={5}
+                  onViewAll={() => {
+                    setActiveNav("leaderboard");
+                    setMainTab("predict");
+                  }}
+                />
               </aside>
             </div>
           )

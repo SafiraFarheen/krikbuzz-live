@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Shield, X } from "lucide-react";
+import { Eye, EyeOff, Shield, X } from "lucide-react";
 import { ApiError } from "../api/client.ts";
 
 export type AuthModalMode = "login" | "signup" | "admin";
@@ -22,6 +22,7 @@ export function AuthModal({
   const [mode, setMode] = useState<AuthModalMode>(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,6 +32,7 @@ export function AuthModal({
       setMode(initialMode);
       setError(null);
       setEmail("");
+      setShowPassword(false);
     }
   }, [open, initialMode]);
 
@@ -60,6 +62,7 @@ export function AuthModal({
         }
       }
       setPassword("");
+      setShowPassword(false);
       onClose();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Authentication failed.");
@@ -73,12 +76,12 @@ export function AuthModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="kb-card w-full max-w-sm rounded-xl p-5 shadow-2xl">
+      <div className="kb-card w-full max-w-sm rounded-2xl p-5 shadow-2xl">
         <div className="flex items-center justify-between gap-2">
           <h2 id="auth-modal-title" className="text-base font-bold tracking-tight">
             {mode === "login"
@@ -97,7 +100,7 @@ export function AuthModal({
           </button>
         </div>
 
-        <div className="kb-elevated mt-4 grid grid-cols-3 rounded-lg p-1 text-xs font-semibold">
+        <div className="kb-elevated mt-4 grid grid-cols-3 rounded-xl p-1 text-xs font-semibold">
           {(
             [
               { id: "login", label: "Fan Login" },
@@ -113,9 +116,10 @@ export function AuthModal({
                 onClick={() => {
                   setMode(t.id);
                   setEmail("");
+                  setShowPassword(false);
                   setError(null);
                 }}
-                className={`inline-flex items-center justify-center gap-1 rounded-md py-1.5 transition ${
+                className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 transition ${
                   active ? "kb-btn-primary" : "kb-muted hover:text-[var(--text)]"
                 }`}
               >
@@ -139,7 +143,7 @@ export function AuthModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
-                className="kb-input w-full rounded-lg px-3 py-2 text-sm"
+                className="kb-input w-full rounded-xl px-3 py-2 text-sm"
               />
             </div>
           )}
@@ -156,7 +160,7 @@ export function AuthModal({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="kb-input w-full rounded-lg px-3 py-2 text-sm"
+              className="kb-input w-full rounded-xl px-3 py-2 text-sm"
             />
           </div>
 
@@ -164,21 +168,36 @@ export function AuthModal({
             <label htmlFor="auth-password" className="mb-1 block text-xs font-semibold">
               Password
             </label>
-            <input
-              id="auth-password"
-              type="password"
-              required
-              minLength={6}
-              autoComplete={mode === "signup" ? "new-password" : "current-password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter password"
-              className="kb-input w-full rounded-lg px-3 py-2 text-sm"
-            />
+            <div className="relative">
+              <input
+                id="auth-password"
+                type={showPassword ? "text" : "password"}
+                required
+                minLength={6}
+                autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter password"
+                className="kb-input w-full rounded-xl py-2 pl-3 pr-10 text-sm"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                title={showPassword ? "Hide password" : "Show password"}
+                className="kb-muted absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 transition hover:bg-[var(--card)] hover:text-[var(--text)]"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            </div>
           </div>
 
           {error && (
-            <p role="alert" className="kb-danger-soft rounded-lg px-3 py-2 text-xs">
+            <p role="alert" className="kb-danger-soft rounded-xl px-3 py-2 text-xs">
               {error}
             </p>
           )}
@@ -186,7 +205,7 @@ export function AuthModal({
           <button
             type="submit"
             disabled={submitting}
-            className="kb-btn-primary w-full rounded-lg py-2.5 text-sm font-bold"
+            className="kb-btn-primary w-full rounded-xl py-2.5 text-sm font-bold"
           >
             {submitting
               ? "Please wait…"
