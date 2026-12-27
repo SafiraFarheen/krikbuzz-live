@@ -11,6 +11,7 @@ import {
 import type { InningsSummaryDTO } from "../realtime/hub.js";
 
 let geminiClient: GoogleGenAI | null = null;
+let geminiCooldownUntil = 0;
 
 function getClient(): GoogleGenAI | null {
   if (!env.GEMINI_API_KEY) return null;
@@ -24,6 +25,24 @@ export function isGeminiEnabled(): boolean {
   return Boolean(env.GEMINI_API_KEY);
 }
 
+function isQuotaError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED") || msg.includes("quota");
+}
+
+function parseCooldownMs(err: unknown): number {
+  const msg = err instanceof Error ? err.message : String(err);
+  const match = msg.match(/"retryDelay":"(\d+)s"/);
+  if (match) {
+    const secs = Number(match[1]);
+    if (Number.isFinite(secs) && secs > 0) {
+      // Cap at 30 min so quota recovery/key swaps are picked up promptly without log spam
+      return Math.min(secs * 1000, 30 * 60_000);
+    }
+  }
+  return 10 * 60_000;
+}
+
 async function callGemini(
   systemInstruction: string,
   contents: string,
@@ -31,6 +50,11 @@ async function callGemini(
 ): Promise<string | null> {
   const client = getClient();
   if (!client) return null;
+
+  // Circuit breaker: skip outbound calls while cooling down after a 429
+  if (Date.now() < geminiCooldownUntil) {
+    return null;
+  }
 
   const timeoutMs = options.timeoutMs ?? 8000;
   try {
@@ -50,6 +74,14 @@ async function callGemini(
     const text = response.text?.trim();
     return text || null;
   } catch (err) {
+    if (isQuotaError(err)) {
+      const waitMs = parseCooldownMs(err);
+      geminiCooldownUntil = Date.now() + waitMs;
+      console.warn(
+        `[ai] Gemini quota/429 hit — pausing AI calls for ${Math.round(waitMs / 60_000)}m and using grounded fallback.`
+      );
+      return null;
+    }
     console.warn("[ai] Gemini fallback triggered:", err instanceof Error ? err.message : err);
     return null;
   }
@@ -82,8 +114,12 @@ function templateBallCommentary(ball: BallRecord): string {
 
 /** M6a: One-line ball commentary strictly grounded on the delivery JSON. */
 export async function generateBallCommentary(
-  ball: BallRecord
+  ball: BallRecord,
+  options: { allowLlm?: boolean } = {}
 ): Promise<{ commentary: string; source: "gemini" | "template" }> {
+  if (options.allowLlm === false) {
+    return { commentary: templateBallCommentary(ball), source: "template" };
+  }
   const factPayload = {
     label: ball.label,
     battingTeam: ball.battingTeam,

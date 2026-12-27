@@ -1,5 +1,7 @@
 import { prisma } from "./lib/prisma.js";
 import { realtimeHub, type InningsSummaryDTO } from "./realtime/hub.js";
+import { rawWsGateway } from "./realtime/rawWs.js";
+import { socketIOGateway } from "./realtime/socketio.js";
 import {
   generateBallCommentary,
   generateInningsSummary,
@@ -25,8 +27,11 @@ export function registerSimulatorHooks(): void {
         );
       }
 
-      // 2. Async one-line AI commentary (M6a) — broadcast as a follow-up update
-      const { commentary, source } = await generateBallCommentary(ball);
+      // 2. Async one-line AI commentary (M6a) — only call Gemini when fans are actually watching
+      //    so free-tier daily quota is preserved for live viewers, Q&A, and moderation.
+      const hasViewers =
+        rawWsGateway.getConnectionCount(ball.matchId) + socketIOGateway.getConnectionCount() > 0;
+      const { commentary, source } = await generateBallCommentary(ball, { allowLlm: hasViewers });
       await prisma.ball.update({
         where: { matchId_seq: { matchId: ball.matchId, seq: ball.seq } },
         data: { commentary, commentarySource: source },
