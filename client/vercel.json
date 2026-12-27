@@ -1,6 +1,21 @@
 {
   "rewrites": [
-    { "source": "/((?!assets/|manifest\\.json|sw\\.js|icon\\.svg).*)", "destination": "/index.html" }
+    {
+      "source": "/api/:path*",
+      "destination": "https://krikbuzz-live-api-mxxo.onrender.com/api/:path*"
+    },
+    {
+      "source": "/docs",
+      "destination": "https://krikbuzz-live-api-mxxo.onrender.com/docs"
+    },
+    {
+      "source": "/openapi.json",
+      "destination": "https://krikbuzz-live-api-mxxo.onrender.com/openapi.json"
+    },
+    {
+      "source": "/((?!assets/|manifest\\.json|sw\\.js|icon\\.svg).*)",
+      "destination": "/index.html"
+    }
   ],
   "headers": [
     {
