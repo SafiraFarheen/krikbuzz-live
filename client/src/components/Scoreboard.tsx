@@ -43,7 +43,7 @@ export function Scoreboard({
   const maxBarRuns = Math.max(12, ...overEntries.map((o) => o.runs ?? 0));
 
   return (
-    <section aria-label="Live scoreboard" className="kb-card overflow-hidden rounded-md">
+    <section aria-label="Live scoreboard" className="kb-card w-full min-w-0 overflow-hidden rounded-md">
       {isFromCache && (
         <div className="border-b border-amber-300 bg-amber-50 px-4 py-1.5 text-xs text-amber-900">
           Offline — showing cached scorecard
@@ -117,7 +117,7 @@ export function Scoreboard({
           </div>
 
           <div className="flex shrink-0 items-center gap-4 text-xs tabular-nums">
-            <div>
+            <div className="text-right sm:text-left">
               <div className="kb-muted text-[10px] font-semibold uppercase">CRR</div>
               <div className="text-sm font-bold">{summary.runRate.toFixed(2)}</div>
             </div>
@@ -140,9 +140,9 @@ export function Scoreboard({
         </div>
 
         {/* Recent balls line */}
-        <div className="kb-divider mt-3 flex items-center gap-2 border-t pt-2.5">
+        <div className="kb-divider mt-3 flex w-full min-w-0 items-center gap-2 border-t pt-2.5">
           <span className="kb-muted shrink-0 text-[11px] font-semibold">Recent:</span>
-          <div className="flex min-w-0 gap-1 overflow-x-auto pb-0.5 slim-scroll">
+          <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto pb-0.5 slim-scroll">
             {activeInnings.recentBalls.length === 0 ? (
               <span className="kb-muted text-xs">—</span>
             ) : (
@@ -164,7 +164,7 @@ export function Scoreboard({
 
       {/* Compact batter/bowler table */}
       {(strikerStat || nonStrikerStat || bowlerStat) && (
-        <div className="kb-divider grid border-t sm:grid-cols-2">
+        <div className="kb-divider grid w-full min-w-0 border-t sm:grid-cols-2">
           <div className="min-w-0 px-4 py-2.5 text-xs">
             <div className="kb-muted mb-1 flex justify-between text-[10px] font-semibold uppercase">
               <span>Batter</span>

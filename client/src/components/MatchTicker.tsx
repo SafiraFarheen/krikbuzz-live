@@ -40,8 +40,8 @@ export function MatchTicker({
   if (matches.length === 0 && realMatches.length === 0) return null;
 
   return (
-    <div className="kb-divider border-b bg-[#2b3036] text-white">
-      <div className="mx-auto flex max-w-6xl items-center overflow-x-auto px-3 sm:px-4 slim-scroll">
+    <div className="kb-divider w-full max-w-full overflow-hidden border-b bg-[#2b3036] text-white">
+      <div className="mx-auto flex w-full max-w-6xl items-center overflow-x-auto px-3 sm:px-4 slim-scroll">
         {matches.map((m) => {
           const active = m.id === selectedMatchId;
           return (

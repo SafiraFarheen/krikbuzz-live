@@ -102,7 +102,7 @@ export default function App() {
         }}
       />
 
-      <main className="mx-auto max-w-6xl px-3 pt-4 sm:px-5">
+      <main className="mx-auto w-full max-w-6xl overflow-x-clip px-3 pt-3 sm:px-4 sm:pt-4">
         {rt.loading && !rt.snapshot ? (
           <div className="space-y-4" aria-busy="true" aria-label="Loading match centre">
             <div className="h-52 animate-pulse rounded-2xl bg-slate-800/60" />
@@ -133,9 +133,9 @@ export default function App() {
           </div>
         ) : (
           rt.snapshot && (
-            <div className="grid gap-4 lg:grid-cols-12">
+            <div className="grid w-full min-w-0 gap-4 lg:grid-cols-12">
               {/* Left primary column */}
-              <div className="space-y-4 lg:col-span-7 xl:col-span-8">
+              <div className="min-w-0 w-full space-y-3.5 lg:col-span-7 xl:col-span-8">
                 <Scoreboard
                   snapshot={rt.snapshot}
                   latestBall={rt.balls[0] ?? null}
@@ -153,7 +153,7 @@ export default function App() {
                 <div
                   role="tablist"
                   aria-label="Match views"
-                  className="kb-divider flex gap-1 overflow-x-auto border-b slim-scroll"
+                  className="kb-divider flex w-full min-w-0 gap-0.5 overflow-x-auto border-b slim-scroll"
                 >
                   {tabs.map((tab) => {
                     const active = mainTab === tab.id;
@@ -164,7 +164,7 @@ export default function App() {
                         aria-selected={active}
                         type="button"
                         onClick={() => setMainTab(tab.id)}
-                        className={`shrink-0 border-b-2 px-3.5 py-2.5 text-xs font-bold transition focus:outline-none ${
+                        className={`shrink-0 border-b-2 px-2.5 py-2.5 text-xs font-bold transition focus:outline-none sm:px-3.5 ${
                           tab.mobileOnly ? "lg:hidden" : ""
                         } ${
                           active
@@ -223,7 +223,7 @@ export default function App() {
               </div>
 
               {/* Sticky right rail on desktop */}
-              <aside className="hidden space-y-3 lg:col-span-5 lg:block xl:col-span-4">
+              <aside className="hidden min-w-0 space-y-3 lg:col-span-5 lg:block xl:col-span-4">
                 <div className="sticky top-[70px] space-y-3">
                   <div
                     role="tablist"
