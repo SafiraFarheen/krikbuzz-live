@@ -1,8 +1,14 @@
-import * as webpush from "web-push";
+import * as webpushNs from "web-push";
 import type { BallRecord } from "@krikbuzz/shared";
 import { env } from "../config/env.js";
 import type { ScoreboardSummary } from "../domain/cricket.js";
 import { prisma } from "../lib/prisma.js";
+
+// Handle CommonJS/ESM interop across both tsx (dev) and compiled Node 22 (prod)
+const webpush: typeof webpushNs =
+  typeof webpushNs.setVapidDetails === "function"
+    ? webpushNs
+    : (webpushNs as unknown as { default: typeof webpushNs }).default;
 
 const pushConfigured = Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY);
 
