@@ -34,9 +34,9 @@ export default function App() {
   const [authMode, setAuthMode] = useState<AuthModalMode>("login");
   const [theme, setTheme] = useState<Theme>(() => {
     try {
-      return localStorage.getItem("krikbuzz.theme") === "dark" ? "dark" : "light";
+      return localStorage.getItem("krikbuzz.theme") === "light" ? "light" : "dark";
     } catch {
-      return "light";
+      return "dark";
     }
   });
 
@@ -105,28 +105,33 @@ export default function App() {
       <main className="mx-auto w-full max-w-6xl overflow-x-clip px-3 pt-3 sm:px-4 sm:pt-4">
         {rt.loading && !rt.snapshot ? (
           <div className="space-y-4" aria-busy="true" aria-label="Loading match centre">
-            <div className="h-52 animate-pulse rounded-2xl bg-slate-800/60" />
-            <div className="grid gap-4 lg:grid-cols-3">
-              <div className="space-y-2.5 lg:col-span-2">
+            <div className="kb-card h-52 animate-pulse rounded-xl" />
+            <div className="grid gap-4 lg:grid-cols-12">
+              <div className="space-y-2.5 lg:col-span-7 xl:col-span-8">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-16 animate-pulse rounded-xl bg-slate-800/50" />
+                  <div key={i} className="kb-card h-16 animate-pulse rounded-xl" />
                 ))}
               </div>
-              <div className="hidden h-72 animate-pulse rounded-2xl bg-slate-800/50 lg:block" />
+              <div className="kb-card hidden h-72 animate-pulse rounded-xl lg:col-span-5 lg:block xl:col-span-4" />
             </div>
           </div>
         ) : rt.error && !rt.snapshot ? (
           <div
             role="alert"
-            className="mx-auto mt-10 max-w-md rounded-2xl border border-rose-500/30 bg-rose-950/20 p-6 text-center"
+            className="kb-card mx-auto mt-10 max-w-md rounded-xl p-6 text-center"
+            style={{ borderColor: "var(--danger)" }}
           >
-            <AlertTriangle className="mx-auto h-8 w-8 text-rose-400" aria-hidden="true" />
-            <h1 className="mt-3 text-base font-bold text-white">Couldn&apos;t load match</h1>
-            <p className="mt-1 text-xs text-slate-300">{rt.error}</p>
+            <AlertTriangle
+              className="mx-auto h-7 w-7"
+              style={{ color: "var(--danger)" }}
+              aria-hidden="true"
+            />
+            <h1 className="mt-3 text-base font-bold">Couldn&apos;t load match</h1>
+            <p className="kb-muted mt-1 text-xs">{rt.error}</p>
             <button
               type="button"
               onClick={() => void rt.refreshSnapshot()}
-              className="mt-4 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+              className="kb-btn-primary mt-4 rounded-lg px-4 py-2 text-xs font-bold"
             >
               Try again
             </button>
@@ -149,11 +154,11 @@ export default function App() {
                 {/* G2 AI Innings Summaries */}
                 <InningsSummaryCard summaries={rt.summaries} />
 
-                {/* Editorial underline tab bar (like Cricbuzz) */}
+                {/* Navigation tabs */}
                 <div
                   role="tablist"
                   aria-label="Match views"
-                  className="kb-divider flex w-full min-w-0 gap-0.5 overflow-x-auto border-b slim-scroll"
+                  className="kb-divider flex w-full min-w-0 gap-1 overflow-x-auto border-b slim-scroll"
                 >
                   {tabs.map((tab) => {
                     const active = mainTab === tab.id;
@@ -164,12 +169,17 @@ export default function App() {
                         aria-selected={active}
                         type="button"
                         onClick={() => setMainTab(tab.id)}
-                        className={`shrink-0 border-b-2 px-2.5 py-2.5 text-xs font-bold transition focus:outline-none sm:px-3.5 ${
+                        style={
+                          active
+                            ? { borderColor: "var(--accent)", color: "var(--accent-ink)" }
+                            : undefined
+                        }
+                        className={`shrink-0 border-b-2 px-2.5 py-2.5 text-xs font-bold transition sm:px-3.5 ${
                           tab.mobileOnly ? "lg:hidden" : ""
                         } ${
                           active
-                            ? "border-[var(--brand)] text-[var(--brand-ink)]"
-                            : "border-transparent kb-muted hover:text-[var(--fg)]"
+                            ? ""
+                            : "border-transparent kb-muted hover:text-[var(--text)]"
                         }`}
                       >
                         {tab.label}
@@ -228,7 +238,7 @@ export default function App() {
                   <div
                     role="tablist"
                     aria-label="Interactive match panels"
-                    className="kb-card grid grid-cols-3 rounded-md p-0.5"
+                    className="kb-card grid grid-cols-3 rounded-xl p-1"
                   >
                     {(
                       [
@@ -245,10 +255,10 @@ export default function App() {
                           aria-selected={active}
                           type="button"
                           onClick={() => setRailTab(t.id)}
-                          className={`rounded-sm py-2 text-xs font-bold transition focus:outline-none ${
+                          className={`rounded-lg py-2 text-xs font-bold transition ${
                             active
-                              ? "bg-[var(--brand)] text-white"
-                              : "kb-muted hover:text-[var(--fg)]"
+                              ? "kb-btn-primary"
+                              : "kb-muted hover:text-[var(--text)]"
                           }`}
                         >
                           {t.label}

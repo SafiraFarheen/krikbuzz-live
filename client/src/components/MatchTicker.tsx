@@ -19,7 +19,7 @@ function shortTeamsLabel(rm: RealCricketMatch): string {
   return rm.name.slice(0, 20);
 }
 
-/** Flat, compact Cricbuzz-style match strip right below the header. */
+/** Compact horizontal match strip for quick switching between live demo & real scores. */
 export function MatchTicker({
   matches,
   selectedMatchId,
@@ -40,8 +40,11 @@ export function MatchTicker({
   if (matches.length === 0 && realMatches.length === 0) return null;
 
   return (
-    <div className="kb-divider w-full max-w-full overflow-hidden border-b bg-[#2b3036] text-white">
-      <div className="mx-auto flex w-full max-w-6xl items-center overflow-x-auto px-3 sm:px-4 slim-scroll">
+    <div
+      className="kb-divider w-full max-w-full overflow-hidden border-b"
+      style={{ backgroundColor: "var(--card)" }}
+    >
+      <div className="mx-auto flex w-full max-w-6xl items-center overflow-x-auto px-3 sm:px-5 slim-scroll">
         {matches.map((m) => {
           const active = m.id === selectedMatchId;
           return (
@@ -49,16 +52,23 @@ export function MatchTicker({
               key={m.id}
               type="button"
               onClick={() => onSelectMatch(m.id)}
-              className={`shrink-0 border-r border-white/10 px-3 py-2 text-left text-[11px] transition ${
+              className="kb-divider shrink-0 border-r px-3.5 py-2 text-left text-[11px] transition hover:bg-[var(--elevated)]"
+              style={
                 active
-                  ? "bg-black/35 text-white"
-                  : "text-white/80 hover:bg-black/20 hover:text-white"
-              }`}
+                  ? {
+                      backgroundColor: "var(--elevated)",
+                      boxShadow: "inset 0 -2px 0 var(--accent)",
+                    }
+                  : undefined
+              }
             >
-              <span className="font-bold uppercase tracking-wide">
+              <span className="font-bold uppercase tracking-wide" style={{ color: "var(--text)" }}>
                 {m.teamAShort} v {m.teamBShort}
               </span>
-              <span className="ml-2 font-semibold tabular-nums text-emerald-300">
+              <span
+                className="font-num ml-2 font-semibold"
+                style={{ color: active ? "var(--accent-ink)" : "var(--text-secondary)" }}
+              >
                 {m.summary.runs}/{m.summary.wickets} ({m.summary.overs})
               </span>
             </button>
@@ -71,16 +81,21 @@ export function MatchTicker({
             type="button"
             onClick={() => onSelectRealMatch(rm.id)}
             title={rm.name}
-            className="shrink-0 max-w-[220px] truncate border-r border-white/10 px-3 py-2 text-left text-[11px] text-white/80 transition hover:bg-black/25 hover:text-white"
+            className="kb-divider shrink-0 max-w-[220px] truncate border-r px-3.5 py-2 text-left text-[11px] transition hover:bg-[var(--elevated)]"
           >
             {rm.state === "live" && (
-              <span className="mr-1.5 inline-block rounded bg-red-600 px-1 py-0.5 text-[9px] font-bold uppercase leading-none text-white">
+              <span
+                className="mr-1.5 inline-block rounded px-1 py-0.5 text-[9px] font-bold uppercase leading-none"
+                style={{ backgroundColor: "var(--danger-soft)", color: "var(--danger)" }}
+              >
                 Live
               </span>
             )}
-            <span className="font-semibold">{shortTeamsLabel(rm)}</span>
+            <span className="font-semibold" style={{ color: "var(--text-secondary)" }}>
+              {shortTeamsLabel(rm)}
+            </span>
             {rm.score[0] && (
-              <span className="ml-1.5 tabular-nums text-white/95">
+              <span className="font-num kb-muted ml-1.5">
                 {rm.score[0].runs}/{rm.score[0].wickets}
               </span>
             )}

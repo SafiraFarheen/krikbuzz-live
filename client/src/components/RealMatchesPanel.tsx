@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Calendar, Globe, MapPin, RefreshCw, AlertCircle, X } from "lucide-react";
+import { AlertCircle, Calendar, Globe, MapPin, RefreshCw, X } from "lucide-react";
 import { api } from "../api/client.ts";
 import type { RealCricketMatch, RealScoresResponse } from "../types.ts";
 
@@ -62,7 +62,7 @@ export function RealMatchesPanel({
     return (
       <div className="space-y-3" aria-busy="true">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="kb-card h-24 animate-pulse rounded-md" />
+          <div key={i} className="kb-card h-24 animate-pulse rounded-xl" />
         ))}
       </div>
     );
@@ -70,13 +70,17 @@ export function RealMatchesPanel({
 
   if (error && !data) {
     return (
-      <div role="alert" className="kb-card rounded-md p-5 text-center text-xs text-red-600">
-        <AlertCircle className="mx-auto mb-2 h-5 w-5" aria-hidden="true" />
-        <p>{error}</p>
+      <div role="alert" className="kb-card rounded-xl p-6 text-center text-xs">
+        <AlertCircle
+          className="mx-auto mb-2 h-5 w-5"
+          style={{ color: "var(--danger)" }}
+          aria-hidden="true"
+        />
+        <p style={{ color: "var(--danger)" }}>{error}</p>
         <button
           type="button"
           onClick={() => void load()}
-          className="mt-3 rounded bg-[var(--brand)] px-3 py-1.5 font-semibold text-white"
+          className="kb-btn-primary mt-3 rounded-lg px-3.5 py-1.5 font-semibold"
         >
           Retry
         </button>
@@ -86,7 +90,7 @@ export function RealMatchesPanel({
 
   if (!data || !data.enabled) {
     return (
-      <div className="kb-card kb-muted rounded-md p-6 text-center text-xs">
+      <div className="kb-card kb-muted rounded-xl p-6 text-center text-xs">
         Real match feed isn&apos;t configured. Set <code>CRICKET_API_KEY</code> on the server to
         show live matches from CricketData.org.
       </div>
@@ -99,32 +103,34 @@ export function RealMatchesPanel({
   return (
     <div className="space-y-3" aria-label="Real world live cricket scores">
       {/* Header bar */}
-      <div className="kb-card flex flex-wrap items-center justify-between gap-2 rounded-md px-3.5 py-2 text-xs">
+      <div className="kb-card flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-xs">
         <div className="flex items-center gap-2">
-          <Globe className="h-4 w-4 shrink-0 text-[var(--brand)]" aria-hidden="true" />
+          <Globe className="h-4 w-4 shrink-0" style={{ color: "var(--accent-ink)" }} aria-hidden="true" />
           <span className="font-bold">Real Matches</span>
           {liveCount > 0 && (
-            <span className="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+            <span
+              className="font-num rounded px-1.5 py-0.5 text-[10px] font-bold uppercase"
+              style={{ backgroundColor: "var(--danger-soft)", color: "var(--danger)" }}
+            >
               {liveCount} Live
             </span>
           )}
         </div>
         <div className="kb-muted flex items-center gap-2 text-[11px]">
           {data.fetchedAt && (
-            <span>
-              Updated{" "}
+            <span className="font-num">
               {new Date(data.fetchedAt).toLocaleTimeString([], {
                 hour: "2-digit",
                 minute: "2-digit",
               })}
-              {data.cached ? " (cached)" : ""}
+              {data.cached ? " · cached" : ""}
             </span>
           )}
           <button
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="kb-subtle inline-flex items-center gap-1 rounded px-2 py-1 text-[10px] font-semibold hover:border-[var(--brand)] disabled:opacity-50"
+            className="kb-elevated inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[10px] font-semibold transition hover:border-[var(--accent)] disabled:opacity-50"
           >
             <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
             Refresh
@@ -132,26 +138,31 @@ export function RealMatchesPanel({
         </div>
       </div>
 
-      {/* Selected match detail view */}
+      {/* Selected match detail */}
       {focusedMatch && (
         <section
           aria-label="Selected real match details"
-          className="kb-card overflow-hidden rounded-md border-[var(--brand)]"
+          className="kb-card overflow-hidden rounded-xl"
+          style={{ borderColor: "var(--accent)" }}
         >
-          <div className="kb-subtle kb-divider flex items-start justify-between gap-3 border-x-0 border-t-0 border-b px-4 py-2.5">
+          <div
+            className="kb-divider flex items-start justify-between gap-3 border-b px-4 py-3"
+            style={{ backgroundColor: "var(--elevated)" }}
+          >
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-[10px]">
-                <span className="font-bold uppercase text-[var(--brand-ink)]">
+                <span className="font-num font-bold uppercase" style={{ color: "var(--accent-ink)" }}>
                   {focusedMatch.matchType}
                 </span>
                 <span
-                  className={`rounded px-1.5 py-0.5 font-bold uppercase ${
+                  className="font-num rounded px-1.5 py-0.5 font-bold uppercase"
+                  style={
                     focusedMatch.state === "live"
-                      ? "bg-red-600 text-white"
+                      ? { backgroundColor: "var(--danger-soft)", color: "var(--danger)" }
                       : focusedMatch.state === "upcoming"
-                        ? "kb-brand-soft"
-                        : "bg-slate-500/20 kb-secondary"
-                  }`}
+                        ? { backgroundColor: "var(--accent-soft)", color: "var(--accent-ink)" }
+                        : { backgroundColor: "var(--card)", color: "var(--text-muted)" }
+                  }
                 >
                   {focusedMatch.state}
                 </span>
@@ -162,14 +173,13 @@ export function RealMatchesPanel({
               type="button"
               onClick={() => selectMatch(null)}
               aria-label="Close match details"
-              className="kb-muted shrink-0 rounded p-1 hover:bg-slate-500/10"
+              className="kb-muted shrink-0 rounded-lg p-1 hover:bg-[var(--card)]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
 
-          <div className="space-y-3 px-4 py-3 text-xs">
-            {/* Teams with optional flags/logos */}
+          <div className="space-y-3 px-4 py-3.5 text-xs">
             {focusedMatch.teamInfo.length > 0 && (
               <div className="flex flex-wrap gap-4">
                 {focusedMatch.teamInfo.map((t, idx) => (
@@ -178,11 +188,11 @@ export function RealMatchesPanel({
                       <img
                         src={t.img}
                         alt={t.name}
-                        className="h-6 w-6 rounded-sm object-cover"
+                        className="h-6 w-6 rounded object-cover"
                         loading="lazy"
                       />
                     ) : (
-                      <div className="kb-subtle flex h-6 w-6 items-center justify-center rounded-sm text-[9px] font-bold">
+                      <div className="kb-elevated font-num flex h-6 w-6 items-center justify-center rounded text-[9px] font-bold">
                         {t.shortname?.slice(0, 3) || t.name.slice(0, 2).toUpperCase()}
                       </div>
                     )}
@@ -192,18 +202,17 @@ export function RealMatchesPanel({
               </div>
             )}
 
-            {/* Full innings scores */}
             {focusedMatch.score.length > 0 ? (
-              <div className="kb-subtle divide-y kb-divider rounded">
+              <div className="kb-elevated divide-y kb-divider overflow-hidden rounded-lg">
                 {focusedMatch.score.map((s, idx) => (
                   <div
                     key={`${s.inning}-${idx}`}
-                    className="flex items-center justify-between gap-2 px-3 py-2 tabular-nums"
+                    className="flex items-center justify-between gap-2 px-3 py-2"
                   >
                     <span className="kb-secondary min-w-0 truncate">{s.inning}</span>
-                    <span className="shrink-0 text-sm font-bold">
+                    <span className="font-num shrink-0 text-sm font-bold">
                       {s.runs}/{s.wickets}{" "}
-                      <span className="kb-muted text-xs font-normal">({s.overs} ov)</span>
+                      <span className="kb-muted text-xs font-normal">({s.overs})</span>
                     </span>
                   </div>
                 ))}
@@ -212,7 +221,7 @@ export function RealMatchesPanel({
               <p className="kb-muted">Scorecard not started yet.</p>
             )}
 
-            <p className="font-semibold text-[#c2410c] dark:text-amber-400">
+            <p className="font-semibold" style={{ color: "var(--accent-ink)" }}>
               {focusedMatch.status}
             </p>
 
@@ -222,7 +231,7 @@ export function RealMatchesPanel({
                 {focusedMatch.venue}
               </span>
               {focusedMatch.dateTimeGMT && (
-                <span className="inline-flex items-center gap-1">
+                <span className="font-num inline-flex items-center gap-1">
                   <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
                   {formatLocalTime(focusedMatch.dateTimeGMT)}
                 </span>
@@ -231,14 +240,15 @@ export function RealMatchesPanel({
 
             <div className="kb-divider flex flex-wrap items-center justify-between gap-2 border-t pt-2.5 text-[11px]">
               <span className="kb-muted">
-                Free CricketData.org tier provides score-level updates (cached{" "}
+                CricketData.org free tier provides score updates (cached{" "}
                 {Math.round(data.ttlSeconds / 60)} min).
               </span>
               {onOpenDemoMatch && (
                 <button
                   type="button"
                   onClick={onOpenDemoMatch}
-                  className="font-semibold text-[var(--brand-ink)] hover:underline"
+                  className="font-semibold hover:underline"
+                  style={{ color: "var(--accent-ink)" }}
                 >
                   Open live ball-by-ball demo →
                 </button>
@@ -249,19 +259,21 @@ export function RealMatchesPanel({
       )}
 
       {data.error && (
-        <div className="rounded border border-amber-300 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-700">
+        <div
+          className="rounded-lg px-3.5 py-2 text-[11px]"
+          style={{ backgroundColor: "var(--extra-soft)", color: "var(--extra)" }}
+        >
           {data.error}
           {data.stale && " — showing last cached scores."}
         </div>
       )}
 
-      {/* Clickable real match cards */}
       {data.matches.length === 0 ? (
-        <div className="kb-card kb-muted rounded-md p-6 text-center text-xs">
+        <div className="kb-card kb-muted rounded-xl p-6 text-center text-xs">
           No matches returned right now.
         </div>
       ) : (
-        <div className="grid gap-2.5 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           {data.matches.map((m) => {
             const isSelected = m.id === activeId;
             return (
@@ -269,29 +281,29 @@ export function RealMatchesPanel({
                 key={m.id}
                 type="button"
                 onClick={() => selectMatch(isSelected ? null : m.id)}
-                className={`kb-card overflow-hidden rounded-md p-3.5 text-left transition ${
-                  isSelected
-                    ? "border-[var(--brand)] ring-1 ring-[var(--brand)]"
-                    : m.state === "live"
-                      ? "border-[var(--brand)]/60 hover:border-[var(--brand)]"
-                      : "hover:border-slate-400"
-                }`}
+                style={isSelected ? { borderColor: "var(--accent)" } : undefined}
+                className="kb-card overflow-hidden rounded-xl p-3.5 text-left transition hover:border-[var(--accent)]"
               >
                 <div className="flex items-center justify-between gap-2 text-[10px]">
-                  <span className="kb-subtle rounded px-1.5 py-0.5 font-semibold uppercase">
+                  <span className="kb-elevated font-num rounded px-1.5 py-0.5 font-semibold uppercase">
                     {m.matchType}
                   </span>
                   <span
-                    className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-bold uppercase ${
+                    className="font-num inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-bold uppercase"
+                    style={
                       m.state === "live"
-                        ? "bg-red-600 text-white"
+                        ? { backgroundColor: "var(--danger-soft)", color: "var(--danger)" }
                         : m.state === "upcoming"
-                          ? "kb-brand-soft"
-                          : "kb-subtle kb-muted"
-                    }`}
+                          ? { backgroundColor: "var(--accent-soft)", color: "var(--accent-ink)" }
+                          : { backgroundColor: "var(--elevated)", color: "var(--text-muted)" }
+                    }
                   >
                     {m.state === "live" && (
-                      <span className="h-1.5 w-1.5 rounded-full bg-white live-dot" aria-hidden="true" />
+                      <span
+                        className="h-1.5 w-1.5 rounded-full live-dot"
+                        style={{ backgroundColor: "var(--danger)" }}
+                        aria-hidden="true"
+                      />
                     )}
                     {m.state}
                   </span>
@@ -304,10 +316,10 @@ export function RealMatchesPanel({
                     {m.score.slice(0, 2).map((s, idx) => (
                       <div
                         key={`${s.inning}-${idx}`}
-                        className="flex items-baseline justify-between gap-2 text-xs tabular-nums"
+                        className="flex items-baseline justify-between gap-2 text-xs"
                       >
                         <span className="kb-secondary min-w-0 truncate">{s.inning}</span>
-                        <span className="shrink-0 font-bold">
+                        <span className="font-num shrink-0 font-bold">
                           {s.runs}/{s.wickets}{" "}
                           <span className="kb-muted font-normal">({s.overs})</span>
                         </span>
@@ -320,15 +332,15 @@ export function RealMatchesPanel({
                   </p>
                 )}
 
-                <p className="mt-2 break-words text-[11px] font-medium text-[#c2410c] dark:text-amber-400">
+                <p className="mt-2 break-words text-[11px] font-medium" style={{ color: "var(--accent-ink)" }}>
                   {m.status}
                 </p>
-                <div className="kb-muted mt-1 flex items-center justify-between gap-2 text-[10px]">
+                <div className="kb-muted mt-1.5 flex items-center justify-between gap-2 text-[10px]">
                   <span className="inline-flex min-w-0 items-center gap-1">
                     <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span className="truncate">{m.venue}</span>
                   </span>
-                  <span className="shrink-0 font-semibold text-[var(--brand-ink)]">
+                  <span className="shrink-0 font-semibold" style={{ color: "var(--accent-ink)" }}>
                     {isSelected ? "Hide" : "Details"}
                   </span>
                 </div>

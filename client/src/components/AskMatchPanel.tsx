@@ -12,6 +12,7 @@ interface QaItem {
   question: string;
   answer: string;
   source: "gemini" | "grounded-engine";
+  verified: boolean;
 }
 
 const QUICK_QUESTIONS = [
@@ -40,6 +41,7 @@ export function AskMatchPanel({ matchId }: AskMatchPanelProps) {
           question: clean,
           answer: res.answer,
           source: res.source,
+          verified: res.verified,
         },
         ...prev.slice(0, 8),
       ]);
@@ -62,10 +64,13 @@ export function AskMatchPanel({ matchId }: AskMatchPanelProps) {
   }
 
   return (
-    <section aria-label="Ask the match" className="kb-card overflow-hidden rounded-md">
-      <div className="kb-subtle kb-divider flex items-center justify-between border-x-0 border-t-0 border-b px-3.5 py-2">
-        <h3 className="text-xs font-bold uppercase tracking-wide">Ask the Match</h3>
-        <span className="kb-muted text-[10px]">From stored stats only</span>
+    <section aria-label="Ask the match" className="kb-card overflow-hidden rounded-xl">
+      <div
+        className="kb-divider flex items-center justify-between border-b px-4 py-2.5"
+        style={{ backgroundColor: "var(--elevated)" }}
+      >
+        <h3 className="text-xs font-bold uppercase tracking-wider">Ask the Match</h3>
+        <span className="font-num kb-muted text-[10px]">DB-grounded</span>
       </div>
 
       <div className="p-3.5">
@@ -78,8 +83,8 @@ export function AskMatchPanel({ matchId }: AskMatchPanelProps) {
             type="text"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Ask about score, batters, wickets…"
-            className="kb-input min-w-0 flex-1 rounded px-2.5 py-1.5 text-xs"
+            placeholder="Ask about scores, batters, wickets…"
+            className="kb-input min-w-0 flex-1 rounded-lg px-3 py-2 text-xs"
           />
           {voice.supported && (
             <button
@@ -87,10 +92,8 @@ export function AskMatchPanel({ matchId }: AskMatchPanelProps) {
               onClick={voice.toggle}
               aria-label={voice.listening ? "Stop voice input" : "Ask by voice"}
               title={voice.listening ? "Listening…" : "Voice question"}
-              className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded ${
-                voice.listening
-                  ? "bg-red-600 text-white"
-                  : "kb-subtle hover:border-[var(--brand)]"
+              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition ${
+                voice.listening ? "kb-danger-soft animate-pulse" : "kb-elevated hover:border-[var(--accent)]"
               }`}
             >
               {voice.listening ? (
@@ -104,20 +107,20 @@ export function AskMatchPanel({ matchId }: AskMatchPanelProps) {
             type="submit"
             disabled={asking || !question.trim()}
             aria-label="Send question"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded bg-[var(--brand)] text-white hover:bg-[var(--brand-hover)] disabled:opacity-40"
+            className="kb-btn-primary inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
           >
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </form>
 
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
           {QUICK_QUESTIONS.map((q) => (
             <button
               key={q}
               type="button"
               disabled={asking}
               onClick={() => void submitQuestion(q)}
-              className="kb-subtle rounded px-2 py-1 text-[10px] font-medium hover:border-[var(--brand)] disabled:opacity-40"
+              className="kb-elevated rounded-full px-2.5 py-1 text-[10px] font-medium transition hover:border-[var(--accent)] disabled:opacity-40"
             >
               {q}
             </button>
@@ -125,19 +128,41 @@ export function AskMatchPanel({ matchId }: AskMatchPanelProps) {
         </div>
 
         {(error || voice.error) && (
-          <p role="alert" className="mt-2 break-words text-xs text-red-600">
+          <p role="alert" className="mt-2.5 break-words text-xs" style={{ color: "var(--danger)" }}>
             {error || voice.error}
           </p>
         )}
 
-        {asking && <div className="kb-subtle mt-3 h-12 animate-pulse rounded" />}
+        {asking && (
+          <div className="kb-elevated mt-3 h-14 animate-pulse rounded-lg" aria-busy="true" />
+        )}
 
         {history.length > 0 && (
-          <div className="kb-divider mt-3 divide-y border-t">
+          <div className="mt-3 space-y-2.5">
             {history.map((item) => (
-              <div key={item.id} className="py-2.5 text-xs">
-                <div className="break-words font-semibold">{item.question}</div>
-                <p className="kb-secondary mt-0.5 break-words leading-relaxed">{item.answer}</p>
+              <div key={item.id} className="space-y-1.5 text-xs">
+                <div className="flex justify-end">
+                  <div
+                    className="max-w-[85%] break-words rounded-xl rounded-tr-sm px-3 py-1.5 font-medium"
+                    style={{
+                      backgroundColor: "var(--accent-soft)",
+                      border: "1px solid var(--accent-secondary)",
+                    }}
+                  >
+                    {item.question}
+                  </div>
+                </div>
+                <div className="flex justify-start">
+                  <div className="kb-elevated max-w-[92%] break-words rounded-xl rounded-tl-sm px-3 py-2 leading-relaxed">
+                    <p className="kb-secondary">{item.answer}</p>
+                    <div className="font-num kb-muted mt-1.5 flex items-center gap-2 text-[10px]">
+                      <span>{item.source === "gemini" ? "gemini" : "grounded"}</span>
+                      {item.verified && (
+                        <span style={{ color: "var(--accent-ink)" }}>verified</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
             ))}
           </div>

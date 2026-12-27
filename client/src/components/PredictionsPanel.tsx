@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Lock, Trophy, CheckCircle2, AlertCircle } from "lucide-react";
+import { AlertCircle, CheckCircle2, Lock, Trophy } from "lucide-react";
 import { PREDICTION_BUCKETS } from "@krikbuzz/shared";
 import { api, ApiError } from "../api/client.ts";
 import type { ScoredToast } from "../hooks/useMatchRealtime.ts";
@@ -91,29 +91,28 @@ export function PredictionsPanel({
 
   return (
     <div className="space-y-3">
-      <section className="kb-card overflow-hidden rounded-md p-4">
+      <section className="kb-card overflow-hidden rounded-xl p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="text-sm font-bold">Predict Next Over</h3>
-            <p className="kb-muted text-[11px]">Exact: +10 pts · Adjacent: +3 pts</p>
+            <h3 className="text-xs font-bold uppercase tracking-wider">Over Prediction</h3>
+            <p className="kb-muted font-num mt-0.5 text-[11px]">Exact +10 · Adjacent +3</p>
           </div>
           {openInnings && openOver ? (
-            <span className="kb-brand-soft shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold">
-              I{openInnings} · Over {openOver}
+            <span className="font-num kb-accent-soft shrink-0 rounded-md px-2 py-0.5 text-[10px] font-semibold">
+              I{openInnings} · O{openOver}
             </span>
           ) : (
-            <span className="kb-subtle kb-muted inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold">
+            <span className="kb-elevated kb-muted inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold">
               <Lock className="h-3 w-3" aria-hidden="true" />
-              Closed
+              Locked
             </span>
           )}
         </div>
 
         {lastScored && (
-          <div className="kb-brand-soft mt-3 rounded-lg px-3 py-2 text-xs">
-            Over {lastScored.over} (Inn {lastScored.innings}):{" "}
-            <strong>{lastScored.actualRuns} runs</strong> · Bucket{" "}
-            <strong>{lastScored.winningBucket}</strong>
+          <div className="font-num kb-accent-soft mt-3 rounded-lg px-3 py-2 text-[11px]">
+            I{lastScored.innings}·O{lastScored.over}: <strong>{lastScored.actualRuns} runs</strong>{" "}
+            → bucket <strong>{lastScored.winningBucket}</strong>
           </div>
         )}
 
@@ -128,24 +127,33 @@ export function PredictionsPanel({
                   type="button"
                   disabled={disabled}
                   onClick={() => void handlePick(bucket)}
-                  className={`rounded-xl border px-2 py-2.5 text-center transition focus:outline-none focus:ring-2 focus:ring-[var(--brand)] ${
+                  style={
                     picked
-                      ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-ink)]"
+                      ? {
+                          backgroundColor: "var(--accent-soft)",
+                          borderColor: "var(--accent)",
+                          color: "var(--accent-ink)",
+                        }
+                      : undefined
+                  }
+                  className={`rounded-lg border px-2 py-3 text-center transition ${
+                    picked
+                      ? "border-[var(--accent)]"
                       : currentPick
-                        ? "kb-subtle kb-muted cursor-not-allowed opacity-60"
-                        : "kb-subtle hover:border-[var(--brand)]"
+                        ? "kb-elevated kb-muted cursor-not-allowed opacity-55"
+                        : "kb-elevated hover:border-[var(--accent)]"
                   }`}
                 >
-                  <div className="text-sm font-bold tabular-nums">{BUCKET_META[bucket].label}</div>
+                  <div className="font-num text-sm font-bold">{BUCKET_META[bucket].label}</div>
                   <div className="kb-muted mt-0.5 truncate text-[10px]">
-                    {picked ? "Picked ✓" : BUCKET_META[bucket].hint}
+                    {picked ? "Locked ✓" : BUCKET_META[bucket].hint}
                   </div>
                 </button>
               );
             })}
           </div>
         ) : (
-          <p className="kb-subtle kb-muted mt-3 rounded-lg p-3 text-center text-xs">
+          <p className="kb-elevated kb-muted mt-3 rounded-lg p-3 text-center text-xs">
             All overs have started. Predictions reopen next cycle.
           </p>
         )}
@@ -155,11 +163,12 @@ export function PredictionsPanel({
             <button
               type="button"
               onClick={onRequireAuth}
-              className="font-semibold text-[var(--brand-ink)] underline-offset-2 hover:underline"
+              className="font-semibold underline-offset-2 hover:underline"
+              style={{ color: "var(--accent-ink)" }}
             >
-              Sign in
+              Log in
             </button>{" "}
-            to lock your pick.
+            to submit your prediction.
           </p>
         )}
 
@@ -167,9 +176,7 @@ export function PredictionsPanel({
           <div
             role="status"
             className={`mt-3 flex items-center gap-2 rounded-lg px-3 py-2 text-xs ${
-              feedback.type === "ok"
-                ? "kb-brand-soft"
-                : "border border-red-300 bg-red-500/10 text-red-600"
+              feedback.type === "ok" ? "kb-accent-soft" : "kb-danger-soft"
             }`}
           >
             {feedback.type === "ok" ? (
@@ -183,14 +190,14 @@ export function PredictionsPanel({
 
         {myPredictions.length > 0 && (
           <div className="kb-divider mt-3 border-t pt-2.5">
-            <div className="kb-muted mb-1.5 text-[10px] font-semibold uppercase tracking-wide">
+            <div className="kb-muted mb-1.5 text-[10px] font-bold uppercase tracking-wider">
               Your picks
             </div>
             <div className="flex flex-wrap gap-1.5">
               {myPredictions.map((p) => (
                 <span
                   key={p.id}
-                  className="kb-subtle rounded-full px-2 py-0.5 text-[10px] font-medium tabular-nums"
+                  className="font-num kb-elevated rounded-md px-2 py-0.5 text-[10px] font-medium"
                 >
                   I{p.innings}·O{p.over}: {p.bucket}
                   {p.pointsAwarded !== null ? ` (+${p.pointsAwarded})` : ""}
@@ -201,36 +208,49 @@ export function PredictionsPanel({
         )}
       </section>
 
-      <section className="kb-card overflow-hidden rounded-md p-4">
+      <section className="kb-card overflow-hidden rounded-xl p-4">
         <div className="flex items-center gap-2">
-          <Trophy className="h-4 w-4 text-amber-500" aria-hidden="true" />
-          <h3 className="text-sm font-bold">Leaderboard</h3>
+          <Trophy className="h-4 w-4" style={{ color: "var(--accent-ink)" }} aria-hidden="true" />
+          <h3 className="text-xs font-bold uppercase tracking-wider">Leaderboard</h3>
         </div>
 
         {leaderboard.length === 0 ? (
-          <p className="kb-subtle kb-muted mt-3 rounded-lg p-4 text-center text-xs">
+          <p className="kb-elevated kb-muted mt-3 rounded-lg p-4 text-center text-xs">
             No scored predictions yet.
           </p>
         ) : (
-          <div className="kb-divider mt-3 overflow-hidden rounded-xl border">
+          <div className="kb-divider mt-3 overflow-hidden rounded-lg border">
             <table className="w-full text-left text-xs">
-              <thead className="kb-subtle kb-muted border-x-0 border-t-0 border-b text-[10px] uppercase tracking-wide">
+              <thead
+                className="kb-muted kb-divider border-b text-[10px] font-semibold uppercase tracking-wider"
+                style={{ backgroundColor: "var(--elevated)" }}
+              >
                 <tr>
-                  <th className="px-3 py-2">#</th>
+                  <th className="font-num px-3 py-2">#</th>
                   <th className="px-2 py-2">Fan</th>
-                  <th className="px-2 py-2 text-right">Exact</th>
-                  <th className="px-3 py-2 text-right">Pts</th>
+                  <th className="font-num px-2 py-2 text-right">Exact</th>
+                  <th className="font-num px-3 py-2 text-right">Pts</th>
                 </tr>
               </thead>
               <tbody className="divide-y kb-divider">
                 {leaderboard.map((row) => (
-                  <tr key={row.userId} className={user?.id === row.userId ? "bg-[var(--brand-soft)]" : ""}>
-                    <td className="px-3 py-2 font-bold tabular-nums">{row.rank}</td>
-                    <td className="max-w-[130px] truncate px-2 py-2 font-medium">{row.name}</td>
-                    <td className="kb-muted px-2 py-2 text-right tabular-nums">
+                  <tr
+                    key={row.userId}
+                    style={
+                      user?.id === row.userId
+                        ? { backgroundColor: "var(--accent-soft)" }
+                        : undefined
+                    }
+                  >
+                    <td className="font-num kb-muted px-3 py-2 font-semibold">{row.rank}</td>
+                    <td className="max-w-[130px] truncate px-2 py-2 font-semibold">{row.name}</td>
+                    <td className="font-num kb-muted px-2 py-2 text-right">
                       {row.exactHits}/{row.predictions}
                     </td>
-                    <td className="px-3 py-2 text-right font-bold text-[var(--brand-ink)] tabular-nums">
+                    <td
+                      className="font-num px-3 py-2 text-right font-bold"
+                      style={{ color: "var(--accent-ink)" }}
+                    >
                       {row.points}
                     </td>
                   </tr>

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ShieldCheck, X } from "lucide-react";
+import { Shield, X } from "lucide-react";
 import { ApiError } from "../api/client.ts";
 
 export type AuthModalMode = "login" | "signup" | "admin";
@@ -73,14 +73,14 @@ export function AuthModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="kb-card w-full max-w-sm rounded-2xl p-5 shadow-2xl">
+      <div className="kb-card w-full max-w-sm rounded-xl p-5 shadow-2xl">
         <div className="flex items-center justify-between gap-2">
-          <h2 id="auth-modal-title" className="font-display text-lg font-bold">
+          <h2 id="auth-modal-title" className="text-base font-bold tracking-tight">
             {mode === "login"
               ? "Fan Log in"
               : mode === "signup"
@@ -91,59 +91,45 @@ export function AuthModal({
             type="button"
             onClick={onClose}
             aria-label="Close sign in dialog"
-            className="kb-muted rounded-lg p-1 hover:bg-slate-500/10"
+            className="kb-muted rounded-lg p-1 transition hover:bg-[var(--elevated)] hover:text-[var(--text)]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="kb-subtle mt-4 grid grid-cols-3 rounded-xl p-1 text-xs font-semibold">
-          <button
-            type="button"
-            onClick={() => {
-              setMode("login");
-              setEmail("");
-              setError(null);
-            }}
-            className={`rounded-lg py-1.5 transition ${
-              mode === "login" ? "bg-[var(--brand)] text-white" : "kb-muted"
-            }`}
-          >
-            Fan Login
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode("signup");
-              setEmail("");
-              setError(null);
-            }}
-            className={`rounded-lg py-1.5 transition ${
-              mode === "signup" ? "bg-[var(--brand)] text-white" : "kb-muted"
-            }`}
-          >
-            Sign up
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode("admin");
-              setEmail("");
-              setError(null);
-            }}
-            className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 transition ${
-              mode === "admin" ? "bg-amber-400 text-slate-950" : "kb-muted"
-            }`}
-          >
-            <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-            Admin
-          </button>
+        <div className="kb-elevated mt-4 grid grid-cols-3 rounded-lg p-1 text-xs font-semibold">
+          {(
+            [
+              { id: "login", label: "Fan Login" },
+              { id: "signup", label: "Sign up" },
+              { id: "admin", label: "Admin" },
+            ] as const
+          ).map((t) => {
+            const active = mode === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  setMode(t.id);
+                  setEmail("");
+                  setError(null);
+                }}
+                className={`inline-flex items-center justify-center gap-1 rounded-md py-1.5 transition ${
+                  active ? "kb-btn-primary" : "kb-muted hover:text-[var(--text)]"
+                }`}
+              >
+                {t.id === "admin" && <Shield className="h-3 w-3" aria-hidden="true" />}
+                {t.label}
+              </button>
+            );
+          })}
         </div>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">
           {mode === "signup" && (
             <div>
-              <label htmlFor="auth-name" className="mb-1 block text-xs font-medium">
+              <label htmlFor="auth-name" className="mb-1 block text-xs font-semibold">
                 Display name
               </label>
               <input
@@ -153,13 +139,13 @@ export function AuthModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
-                className="kb-input w-full rounded-xl px-3 py-2 text-sm"
+                className="kb-input w-full rounded-lg px-3 py-2 text-sm"
               />
             </div>
           )}
 
           <div>
-            <label htmlFor="auth-email" className="mb-1 block text-xs font-medium">
+            <label htmlFor="auth-email" className="mb-1 block text-xs font-semibold">
               Email
             </label>
             <input
@@ -170,12 +156,12 @@ export function AuthModal({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="kb-input w-full rounded-xl px-3 py-2 text-sm"
+              className="kb-input w-full rounded-lg px-3 py-2 text-sm"
             />
           </div>
 
           <div>
-            <label htmlFor="auth-password" className="mb-1 block text-xs font-medium">
+            <label htmlFor="auth-password" className="mb-1 block text-xs font-semibold">
               Password
             </label>
             <input
@@ -187,15 +173,12 @@ export function AuthModal({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter password"
-              className="kb-input w-full rounded-xl px-3 py-2 text-sm"
+              className="kb-input w-full rounded-lg px-3 py-2 text-sm"
             />
           </div>
 
           {error && (
-            <p
-              role="alert"
-              className="rounded-lg border border-red-300 bg-red-500/10 px-3 py-2 text-xs text-red-600"
-            >
+            <p role="alert" className="kb-danger-soft rounded-lg px-3 py-2 text-xs">
               {error}
             </p>
           )}
@@ -203,11 +186,7 @@ export function AuthModal({
           <button
             type="submit"
             disabled={submitting}
-            className={`w-full rounded-xl py-2.5 text-sm font-bold transition disabled:opacity-50 ${
-              mode === "admin"
-                ? "bg-amber-400 text-slate-950 hover:bg-amber-300"
-                : "bg-[var(--brand)] text-white hover:bg-[var(--brand-hover)]"
-            }`}
+            className="kb-btn-primary w-full rounded-lg py-2.5 text-sm font-bold"
           >
             {submitting
               ? "Please wait…"

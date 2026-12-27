@@ -1,30 +1,34 @@
 import type { BallRecord } from "../types.ts";
+import { DeliveryBadge } from "./DeliveryBadge.tsx";
 
 interface BallFeedProps {
   balls: BallRecord[];
   loading: boolean;
 }
 
-function getEventChip(ball: BallRecord): { text: string; cls: string } {
-  if (ball.isWicket) return { text: "W", cls: "bg-red-600 text-white" };
-  if (ball.event === "SIX") return { text: "6", cls: "bg-[#009270] text-white" };
-  if (ball.event === "FOUR") return { text: "4", cls: "bg-blue-600 text-white" };
-  if (ball.extraType === "wide")
-    return { text: `${ball.totalRuns}wd`, cls: "bg-amber-100 text-amber-800 border border-amber-300" };
-  if (ball.extraType === "noball")
-    return { text: `${ball.totalRuns}nb`, cls: "bg-amber-100 text-amber-800 border border-amber-300" };
-  if (ball.extraType === "legbye" || ball.extraType === "bye")
-    return { text: `${ball.totalRuns}${ball.extraType === "bye" ? "b" : "lb"}`, cls: "bg-slate-600 text-white" };
-  if (ball.runsBat === 0) return { text: "0", cls: "kb-subtle kb-muted" };
-  return { text: String(ball.runsBat), cls: "bg-slate-700 text-white" };
+function getLabel(ball: BallRecord): string {
+  if (ball.isWicket) return "W";
+  if (ball.event === "SIX") return "6";
+  if (ball.event === "FOUR") return "4";
+  if (ball.extraType === "wide") return `${ball.totalRuns}wd`;
+  if (ball.extraType === "noball") return `${ball.totalRuns}nb`;
+  if (ball.extraType === "bye") return `${ball.totalRuns}b`;
+  if (ball.extraType === "legbye") return `${ball.totalRuns}lb`;
+  return String(ball.runsBat);
 }
 
 export function BallFeed({ balls, loading }: BallFeedProps) {
   if (loading && balls.length === 0) {
     return (
-      <div className="kb-card divide-y kb-divider rounded-md" aria-busy="true">
+      <div className="kb-card divide-y kb-divider overflow-hidden rounded-xl" aria-busy="true">
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="h-14 animate-pulse px-4 py-3" />
+          <div key={i} className="flex items-start gap-3 px-4 py-3.5">
+            <div className="kb-elevated h-10 w-9 animate-pulse rounded-md" />
+            <div className="flex-1 space-y-2">
+              <div className="kb-elevated h-3 w-36 animate-pulse rounded" />
+              <div className="kb-elevated h-3 w-full animate-pulse rounded" />
+            </div>
+          </div>
         ))}
       </div>
     );
@@ -32,38 +36,70 @@ export function BallFeed({ balls, loading }: BallFeedProps) {
 
   if (balls.length === 0) {
     return (
-      <div className="kb-card kb-muted rounded-md p-6 text-center text-xs">
-        Waiting for the first delivery…
+      <div className="kb-card kb-muted rounded-xl p-8 text-center text-xs">
+        Waiting for the first delivery of this innings…
       </div>
     );
   }
 
   return (
     <div
-      className="kb-card divide-y kb-divider overflow-hidden rounded-md"
+      className="kb-card divide-y kb-divider overflow-hidden rounded-xl"
       aria-label="Ball-by-ball commentary"
     >
-      {balls.map((ball) => {
-        const chip = getEventChip(ball);
+      {balls.map((ball, idx) => {
+        const accentBorder = ball.isWicket
+          ? "var(--danger)"
+          : ball.event === "SIX"
+            ? "var(--accent)"
+            : ball.event === "FOUR"
+              ? "var(--boundary-four)"
+              : "transparent";
+
         return (
-          <article key={ball.seq} className="flex items-start gap-3 px-4 py-3">
-            <div className="flex w-9 shrink-0 flex-col items-center gap-1 pt-0.5">
-              <span className="kb-muted text-[11px] font-bold tabular-nums">{ball.label}</span>
-              <span
-                className={`inline-flex h-5 min-w-5 items-center justify-center rounded-sm px-1 text-[10px] font-bold tabular-nums ${chip.cls}`}
-              >
-                {chip.text}
-              </span>
+          <article
+            key={ball.seq}
+            style={{ borderLeft: `3px solid ${accentBorder}` }}
+            className={`flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-[var(--elevated)]/40 ${
+              idx === 0 ? "animate-ball-enter" : ""
+            }`}
+          >
+            <div className="flex w-10 shrink-0 flex-col items-center gap-1 pt-0.5">
+              <span className="font-num kb-muted text-[11px] font-medium">{ball.label}</span>
+              <DeliveryBadge
+                label={getLabel(ball)}
+                event={ball.event}
+                isWicket={ball.isWicket}
+                isLegal={ball.isLegal}
+                totalRuns={ball.totalRuns}
+                size="md"
+              />
             </div>
 
-            <div className="min-w-0 flex-1 text-xs leading-relaxed">
-              <p className="break-words">
-                <span className="font-semibold">
-                  {ball.bowler} to {ball.batsman}:
-                </span>{" "}
-                <span className="kb-secondary">
-                  {ball.commentary || "Commentary updating…"}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-xs font-semibold">
+                  {ball.bowler}{" "}
+                  <span className="kb-muted font-normal">to</span>{" "}
+                  {ball.batsman}
                 </span>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {ball.commentarySource === "gemini" && (
+                    <span
+                      title="Generated by Gemini from delivery data only"
+                      className="font-num kb-accent-soft rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider"
+                    >
+                      AI
+                    </span>
+                  )}
+                  <span className="font-num kb-muted text-[10px]">#{ball.seq}</span>
+                </div>
+              </div>
+
+              <p className="kb-secondary mt-1 break-words text-[13px] leading-relaxed">
+                {ball.commentary || (
+                  <span className="kb-muted italic">Generating commentary…</span>
+                )}
               </p>
             </div>
           </article>

@@ -67,7 +67,7 @@ export function PushToggle({ matchId }: PushToggleProps) {
       : status === "denied"
         ? "Notifications blocked in browser settings"
         : status === "error"
-          ? "Could not enable alerts (try HTTPS or localhost)"
+          ? "Could not enable alerts"
           : "Enable wicket alerts";
 
   return (
@@ -77,13 +77,14 @@ export function PushToggle({ matchId }: PushToggleProps) {
       onClick={() => void enablePush()}
       title={label}
       aria-label={label}
-      className={`inline-flex h-7 w-7 items-center justify-center rounded transition ${
+      style={
         status === "subscribed"
-          ? "bg-white text-[#007a5e]"
+          ? { backgroundColor: "var(--accent-soft)", color: "var(--accent-ink)" }
           : status === "denied" || status === "error"
-            ? "bg-amber-300 text-slate-950"
-            : "text-white/90 hover:bg-white/15"
-      }`}
+            ? { backgroundColor: "var(--extra-soft)", color: "var(--extra)" }
+            : undefined
+      }
+      className="kb-muted inline-flex h-8 w-8 items-center justify-center rounded-lg transition hover:bg-[var(--elevated)] hover:text-[var(--text)]"
     >
       {status === "subscribed" ? (
         <Bell className="h-4 w-4" aria-hidden="true" />

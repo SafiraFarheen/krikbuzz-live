@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ShieldCheck, Zap, RotateCcw } from "lucide-react";
+import { ChevronDown, ChevronUp, RotateCcw, Shield, Zap } from "lucide-react";
 import { api, ApiError } from "../api/client.ts";
 
 interface AdminControlsProps {
@@ -8,7 +8,9 @@ interface AdminControlsProps {
 
 const EVENTS = ["DOT", "1", "FOUR", "SIX", "WICKET", "WIDE", "NO_BALL"] as const;
 
+/** Collapsible admin simulator drawer — rendered strictly when `user.role === "admin"`. */
 export function AdminControls({ matchId }: AdminControlsProps) {
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -17,58 +19,66 @@ export function AdminControls({ matchId }: AdminControlsProps) {
     setMsg(null);
     try {
       await api.simulate(matchId, body);
-      setMsg(body.reset ? "Match cycle reset." : `Simulated ${body.event ?? "ball"}`);
+      setMsg(body.reset ? "Match cycle reset." : `Simulated ${body.event ?? "delivery"}.`);
     } catch (err) {
-      setMsg(err instanceof ApiError ? err.message : "Failed to simulate.");
+      setMsg(err instanceof ApiError ? err.message : "Simulation failed.");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <section
-      aria-label="Admin simulator controls"
-      className="kb-card overflow-hidden rounded-md border-amber-400/60 p-3"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-amber-600">
-          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-          Admin Controls
+    <section aria-label="Admin controls" className="kb-card overflow-hidden rounded-xl">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left transition hover:bg-[var(--elevated)]"
+      >
+        <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
+          <Shield className="h-3.5 w-3.5" style={{ color: "var(--accent-ink)" }} aria-hidden="true" />
+          Admin Simulator Controls
         </span>
-        {msg && <span className="kb-muted text-[11px]">{msg}</span>}
-      </div>
+        <span className="kb-muted inline-flex items-center gap-2 text-[11px]">
+          {msg && <span style={{ color: "var(--accent-ink)" }}>{msg}</span>}
+          {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        </span>
+      </button>
 
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void trigger({ count: 1 })}
-          className="inline-flex items-center gap-1 rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
-        >
-          <Zap className="h-3 w-3" aria-hidden="true" />
-          Random
-        </button>
-        {EVENTS.map((ev) => (
+      {open && (
+        <div className="kb-divider flex flex-wrap gap-1.5 border-t px-4 py-3">
           <button
-            key={ev}
             type="button"
             disabled={busy}
-            onClick={() => void trigger({ count: 1, event: ev })}
-            className="kb-subtle rounded-lg px-2 py-1 text-[11px] font-semibold hover:border-amber-400 disabled:opacity-50"
+            onClick={() => void trigger({ count: 1 })}
+            className="kb-btn-primary inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-bold"
           >
-            {ev}
+            <Zap className="h-3 w-3" aria-hidden="true" />
+            Random
           </button>
-        ))}
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void trigger({ reset: true })}
-          className="kb-subtle inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium hover:border-slate-500 disabled:opacity-50"
-        >
-          <RotateCcw className="h-3 w-3" aria-hidden="true" />
-          Reset
-        </button>
-      </div>
+          {EVENTS.map((ev) => (
+            <button
+              key={ev}
+              type="button"
+              disabled={busy}
+              onClick={() => void trigger({ count: 1, event: ev })}
+              className="kb-elevated font-num rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition hover:border-[var(--accent)] disabled:opacity-45"
+              style={ev === "WICKET" ? { color: "var(--danger)" } : undefined}
+            >
+              {ev}
+            </button>
+          ))}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void trigger({ reset: true })}
+            className="kb-elevated inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition hover:border-[var(--danger)] disabled:opacity-45"
+          >
+            <RotateCcw className="h-3 w-3" aria-hidden="true" />
+            Reset Cycle
+          </button>
+        </div>
+      )}
     </section>
   );
 }

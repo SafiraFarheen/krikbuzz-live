@@ -1,4 +1,5 @@
-import type { BallRecord, MatchSnapshotResponse, RecentBallBadge } from "../types.ts";
+import type { BallRecord, MatchSnapshotResponse } from "../types.ts";
+import { DeliveryBadge } from "./DeliveryBadge.tsx";
 
 interface ScoreboardProps {
   snapshot: MatchSnapshotResponse;
@@ -8,16 +9,6 @@ interface ScoreboardProps {
   replayedCount: number;
 }
 
-function ballChipClass(b: RecentBallBadge): string {
-  if (b.isWicket) return "bg-red-600 text-white";
-  if (b.event === "SIX") return "bg-[#009270] text-white";
-  if (b.event === "FOUR") return "bg-blue-600 text-white";
-  if (!b.isLegal) return "bg-amber-100 text-amber-800 border border-amber-300";
-  if (b.totalRuns === 0) return "kb-subtle kb-muted";
-  return "bg-slate-600 text-white";
-}
-
-/** Crisp editorial match header & scoreboard — dense, scannable, zero fluff. */
 export function Scoreboard({
   snapshot,
   latestBall,
@@ -42,96 +33,129 @@ export function Scoreboard({
   });
   const maxBarRuns = Math.max(12, ...overEntries.map((o) => o.runs ?? 0));
 
+  const statusText = match.resultText
+    ? `${match.resultText} — next cycle begins shortly`
+    : summary.requiredRuns !== null && match.status === "live"
+      ? `${activeInnings.battingTeam} need ${summary.requiredRuns} runs in ${summary.ballsRemaining} balls`
+      : match.status === "innings_break"
+        ? `Innings break · Target ${match.target}`
+        : `${activeInnings.battingTeam} batting · Innings ${match.currentInnings}`;
+
   return (
-    <section aria-label="Live scoreboard" className="kb-card w-full min-w-0 overflow-hidden rounded-md">
+    <section
+      aria-label="Live scoreboard"
+      className="kb-card w-full min-w-0 overflow-hidden rounded-xl"
+    >
       {isFromCache && (
-        <div className="border-b border-amber-300 bg-amber-50 px-4 py-1.5 text-xs text-amber-900">
-          Offline — showing cached scorecard
-          {cachedAt ? ` from ${new Date(cachedAt).toLocaleTimeString()}` : ""}.
+        <div
+          className="border-b px-4 py-1.5 text-xs font-medium"
+          style={{
+            backgroundColor: "var(--extra-soft)",
+            borderColor: "var(--border)",
+            color: "var(--extra)",
+          }}
+        >
+          Offline mode — showing cached scorecard
+          {cachedAt ? ` (${new Date(cachedAt).toLocaleTimeString()})` : ""}
         </div>
       )}
 
-      {/* Match title line */}
-      <div className="kb-divider flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
+      {/* Top metadata bar */}
+      <div className="kb-divider flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5 sm:px-5">
         <div className="min-w-0">
-          <h1 className="truncate text-sm font-bold sm:text-base">{match.title}</h1>
+          <h1 className="truncate text-sm font-bold tracking-tight sm:text-[15px]">
+            {match.title}
+          </h1>
           <p className="kb-muted truncate text-[11px]">
             {match.format} · {match.venue}
           </p>
         </div>
-        <div className="kb-muted flex shrink-0 items-center gap-2 text-[11px] tabular-nums">
+        <div className="font-num kb-muted flex shrink-0 items-center gap-2 text-[11px]">
           {replayedCount > 0 && (
-            <span className="font-semibold text-[var(--brand-ink)]">
+            <span
+              className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
+              style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent-ink)" }}
+            >
               +{replayedCount} synced
             </span>
           )}
-          <span>Ball #{match.lastSeq}</span>
+          <span>#{match.lastSeq}</span>
         </div>
       </div>
 
-      {/* Main score block */}
-      <div className="px-4 py-3.5">
-        <div className="flex flex-wrap items-baseline justify-between gap-4">
+      {/* Main score + telemetry stat tiles */}
+      <div className="px-4 py-4 sm:px-5">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0" aria-live="polite" aria-atomic="true">
             {match.currentInnings === 2 && firstInnings && (
-              <div className="kb-muted mb-1 text-xs font-semibold tabular-nums">
+              <div className="font-num kb-muted mb-1 text-xs font-medium">
                 {firstInnings.battingTeam}: {firstInnings.runs}/{firstInnings.wickets} (
                 {firstInnings.overs})
               </div>
             )}
-            <div className="flex flex-wrap items-baseline gap-2.5">
-              <span className="text-lg font-extrabold tracking-tight sm:text-xl">
+
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="text-base font-bold tracking-tight sm:text-lg" style={{ color: "var(--text-secondary)" }}>
                 {activeInnings.battingTeam}
               </span>
-              <span className="text-2xl font-extrabold tracking-tight tabular-nums sm:text-3xl">
+              <span className="font-num text-3xl font-bold tracking-tight sm:text-4xl">
                 {summary.runs}/{summary.wickets}
               </span>
-              <span className="kb-muted text-sm font-semibold tabular-nums">
-                ({summary.overs} ov)
+              <span className="font-num kb-muted text-sm font-medium sm:text-base">
+                ({summary.overs})
               </span>
               {latestBall && (latestBall.isWicket || latestBall.event === "SIX" || latestBall.event === "FOUR") && (
                 <span
                   key={latestBall.seq}
-                  className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase text-white ${
+                  className="font-num rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                  style={
                     latestBall.isWicket
-                      ? "bg-red-600"
+                      ? { backgroundColor: "var(--danger-soft)", color: "var(--danger)" }
                       : latestBall.event === "SIX"
-                        ? "bg-[#009270]"
-                        : "bg-blue-600"
-                  }`}
+                        ? { backgroundColor: "var(--accent)", color: "#06211A" }
+                        : { backgroundColor: "var(--boundary-four-soft)", color: "var(--boundary-four)" }
+                  }
                 >
                   {latestBall.isWicket ? "Wicket" : latestBall.event === "SIX" ? "Six" : "Four"}
                 </span>
               )}
             </div>
 
-            <p className="mt-1.5 text-xs font-semibold text-[#c2410c] dark:text-amber-400">
-              {match.resultText
-                ? `${match.resultText} — next cycle starts shortly.`
-                : summary.requiredRuns !== null && match.status === "live"
-                  ? `${activeInnings.battingTeam} need ${summary.requiredRuns} runs in ${summary.ballsRemaining} balls`
-                  : match.status === "innings_break"
-                    ? `Innings break — target ${match.target}`
-                    : `${activeInnings.battingTeam} opted to bat first`}
+            <p
+              className="mt-1.5 text-xs font-semibold"
+              style={{
+                color:
+                  match.resultText || summary.requiredRuns !== null
+                    ? "var(--accent-ink)"
+                    : "var(--text-muted)",
+              }}
+            >
+              {statusText}
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-4 text-xs tabular-nums">
-            <div className="text-right sm:text-left">
-              <div className="kb-muted text-[10px] font-semibold uppercase">CRR</div>
-              <div className="text-sm font-bold">{summary.runRate.toFixed(2)}</div>
+          <div className="grid grid-cols-2 gap-2 shrink-0">
+            <div className="kb-elevated min-w-[74px] rounded-lg px-3 py-2 text-right">
+              <div className="kb-muted text-[10px] font-semibold uppercase tracking-wider">CRR</div>
+              <div className="font-num mt-0.5 text-sm font-bold">{summary.runRate.toFixed(2)}</div>
             </div>
+
             {summary.requiredRunRate !== null ? (
-              <div>
-                <div className="kb-muted text-[10px] font-semibold uppercase">REQ</div>
-                <div className="text-sm font-bold text-[#c2410c] dark:text-amber-400">
+              <div className="kb-elevated min-w-[74px] rounded-lg px-3 py-2 text-right">
+                <div className="kb-muted text-[10px] font-semibold uppercase tracking-wider">RRR</div>
+                <div
+                  className="font-num mt-0.5 text-sm font-bold"
+                  style={{ color: "var(--accent-ink)" }}
+                >
                   {summary.requiredRunRate.toFixed(2)}
                 </div>
               </div>
             ) : (
-              <div>
-                <div className="kb-muted text-[10px] font-semibold uppercase">4s / 6s</div>
-                <div className="text-sm font-bold">
+              <div className="kb-elevated min-w-[74px] rounded-lg px-3 py-2 text-right">
+                <div className="kb-muted text-[10px] font-semibold uppercase tracking-wider">
+                  4s / 6s
+                </div>
+                <div className="font-num mt-0.5 text-sm font-bold">
                   {activeInnings.fours}/{activeInnings.sixes}
                 </div>
               </div>
@@ -139,103 +163,114 @@ export function Scoreboard({
           </div>
         </div>
 
-        {/* Recent balls line */}
-        <div className="kb-divider mt-3 flex w-full min-w-0 items-center gap-2 border-t pt-2.5">
-          <span className="kb-muted shrink-0 text-[11px] font-semibold">Recent:</span>
-          <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto pb-0.5 slim-scroll">
+        {/* Recent deliveries strip */}
+        <div className="kb-divider mt-4 flex w-full min-w-0 items-center gap-2.5 border-t pt-3">
+          <span className="kb-muted shrink-0 text-[10px] font-bold uppercase tracking-wider">
+            Recent
+          </span>
+          <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-0.5 slim-scroll">
             {activeInnings.recentBalls.length === 0 ? (
-              <span className="kb-muted text-xs">—</span>
+              <span className="kb-muted text-xs">No balls bowled yet</span>
             ) : (
               activeInnings.recentBalls.map((b) => (
-                <span
+                <DeliveryBadge
                   key={b.seq}
-                  title={b.label}
-                  className={`inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-sm px-1 text-[10px] font-bold tabular-nums ${ballChipClass(
-                    b
-                  )}`}
-                >
-                  {b.display}
-                </span>
+                  label={b.display}
+                  event={b.event}
+                  isWicket={b.isWicket}
+                  isLegal={b.isLegal}
+                  totalRuns={b.totalRuns}
+                  title={`Ball ${b.label}`}
+                />
               ))
             )}
           </div>
         </div>
       </div>
 
-      {/* Compact batter/bowler table */}
+      {/* Batters & Bowler strip */}
       {(strikerStat || nonStrikerStat || bowlerStat) && (
-        <div className="kb-divider grid w-full min-w-0 border-t sm:grid-cols-2">
-          <div className="min-w-0 px-4 py-2.5 text-xs">
-            <div className="kb-muted mb-1 flex justify-between text-[10px] font-semibold uppercase">
-              <span>Batter</span>
-              <span>R (B) · SR</span>
+        <div
+          className="kb-divider grid w-full min-w-0 border-t sm:grid-cols-2"
+          style={{ backgroundColor: "color-mix(in srgb, var(--elevated) 50%, var(--card))" }}
+        >
+          <div className="min-w-0 px-4 py-3 text-xs sm:px-5">
+            <div className="kb-muted mb-1.5 flex justify-between text-[10px] font-bold uppercase tracking-wider">
+              <span>Batting</span>
+              <span className="font-num">R (B) · SR</span>
             </div>
             {strikerStat && (
-              <div className="flex justify-between gap-2 py-0.5">
-                <span className="truncate font-semibold text-[#1d4ed8] dark:text-sky-400">
-                  {strikerStat.name}*
+              <div className="flex items-center justify-between gap-2 py-0.5">
+                <span className="truncate font-semibold">
+                  {strikerStat.name}
+                  <span className="ml-1" style={{ color: "var(--accent-ink)" }}>
+                    *
+                  </span>
                 </span>
-                <span className="shrink-0 tabular-nums">
-                  <strong>{strikerStat.runs}</strong> ({strikerStat.balls}) · {strikerStat.strikeRate}
+                <span className="font-num shrink-0">
+                  <strong>{strikerStat.runs}</strong>{" "}
+                  <span className="kb-muted">({strikerStat.balls}) · {strikerStat.strikeRate}</span>
                 </span>
               </div>
             )}
             {nonStrikerStat && nonStrikerStat.name !== strikerStat?.name && (
-              <div className="flex justify-between gap-2 py-0.5">
-                <span className="truncate text-[#1d4ed8] dark:text-sky-400">
-                  {nonStrikerStat.name}
-                </span>
-                <span className="kb-secondary shrink-0 tabular-nums">
-                  <strong>{nonStrikerStat.runs}</strong> ({nonStrikerStat.balls}) ·{" "}
-                  {nonStrikerStat.strikeRate}
+              <div className="flex items-center justify-between gap-2 py-0.5">
+                <span className="kb-secondary truncate">{nonStrikerStat.name}</span>
+                <span className="font-num kb-muted shrink-0">
+                  {nonStrikerStat.runs} ({nonStrikerStat.balls}) · {nonStrikerStat.strikeRate}
                 </span>
               </div>
             )}
           </div>
 
-          <div className="kb-divider min-w-0 border-t px-4 py-2.5 text-xs sm:border-l sm:border-t-0">
-            <div className="kb-muted mb-1 flex justify-between text-[10px] font-semibold uppercase">
-              <span>Bowler</span>
-              <span>O-R-W · Ec</span>
+          <div className="kb-divider min-w-0 border-t px-4 py-3 text-xs sm:border-l sm:border-t-0 sm:px-5">
+            <div className="kb-muted mb-1.5 flex justify-between text-[10px] font-bold uppercase tracking-wider">
+              <span>Bowling</span>
+              <span className="font-num">O-R-W · Ec</span>
             </div>
             {bowlerStat ? (
-              <div className="flex justify-between gap-2 py-0.5">
-                <span className="truncate font-semibold text-[#1d4ed8] dark:text-sky-400">
-                  {bowlerStat.name}
-                </span>
-                <span className="shrink-0 tabular-nums">
-                  {bowlerStat.overs}-{bowlerStat.runs}-<strong>{bowlerStat.wickets}</strong> ·{" "}
-                  {bowlerStat.economy}
+              <div className="flex items-center justify-between gap-2 py-0.5">
+                <span className="truncate font-semibold">{bowlerStat.name}</span>
+                <span className="font-num shrink-0">
+                  <span className="kb-muted">
+                    {bowlerStat.overs}-{bowlerStat.runs}-
+                  </span>
+                  <strong style={{ color: bowlerStat.wickets > 0 ? "var(--danger)" : "var(--text)" }}>
+                    {bowlerStat.wickets}
+                  </strong>
+                  <span className="kb-muted"> · {bowlerStat.economy}</span>
                 </span>
               </div>
             ) : (
               <span className="kb-muted">—</span>
             )}
 
-            {/* Inline compact over totals bar */}
             {match.maxOvers <= 10 && (
-              <div className="mt-2 flex items-end gap-1" aria-label="Runs per over">
+              <div className="mt-2.5 flex items-end gap-1.5" aria-label="Runs per over">
                 {overEntries.map((o) => {
                   const pct =
-                    o.runs !== null ? Math.max(18, Math.round((o.runs / maxBarRuns) * 100)) : 10;
-                  const col =
+                    o.runs !== null ? Math.max(20, Math.round((o.runs / maxBarRuns) * 100)) : 12;
+                  const bg =
                     o.runs === null
-                      ? "bg-slate-400/25"
+                      ? "var(--border)"
                       : o.runs <= 5
-                        ? "bg-slate-400"
+                        ? "var(--text-muted)"
                         : o.runs <= 10
-                          ? "bg-blue-500"
-                          : "bg-[#009270]";
+                          ? "var(--boundary-four)"
+                          : "var(--accent)";
                   return (
                     <div
                       key={o.overNum}
-                      className="flex min-w-0 flex-1 flex-col items-center gap-0.5"
+                      className="flex min-w-0 flex-1 flex-col items-center gap-1"
                       title={o.runs !== null ? `Over ${o.overNum}: ${o.runs} runs` : `Over ${o.overNum}`}
                     >
                       <div className="flex h-4 w-full items-end">
-                        <div className={`w-full rounded-[2px] ${col}`} style={{ height: `${pct}%` }} />
+                        <div
+                          className="w-full rounded-[2px] transition-all duration-300"
+                          style={{ height: `${pct}%`, backgroundColor: bg }}
+                        />
                       </div>
-                      <span className="kb-muted text-[9px] tabular-nums">
+                      <span className="font-num kb-muted text-[9px]">
                         O{o.overNum}
                       </span>
                     </div>
