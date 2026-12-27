@@ -30,11 +30,7 @@ export function AuthModal({
     if (open) {
       setMode(initialMode);
       setError(null);
-      if (initialMode === "admin") {
-        setEmail("admin@krikbuzz.live");
-      } else {
-        setEmail("");
-      }
+      setEmail("");
     }
   }, [open, initialMode]);
 
@@ -132,7 +128,7 @@ export function AuthModal({
             type="button"
             onClick={() => {
               setMode("admin");
-              setEmail("admin@krikbuzz.live");
+              setEmail("");
               setError(null);
             }}
             className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 transition ${
@@ -143,13 +139,6 @@ export function AuthModal({
             Admin
           </button>
         </div>
-
-        {mode === "admin" && (
-          <div className="mt-3 rounded-xl border border-amber-400/50 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-800 dark:text-amber-200">
-            Use the <strong>ADMIN_EMAIL</strong> &amp; <strong>ADMIN_PASSWORD</strong> set in{" "}
-            <code>server/.env</code>. Unlocks live simulator controls on the dashboard.
-          </div>
-        )}
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">
           {mode === "signup" && (
@@ -180,7 +169,7 @@ export function AuthModal({
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder={mode === "admin" ? "admin@krikbuzz.live" : "you@example.com"}
+              placeholder="you@example.com"
               className="kb-input w-full rounded-xl px-3 py-2 text-sm"
             />
           </div>
