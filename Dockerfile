@@ -1,12 +1,17 @@
-FROM node:22-alpine AS builder
+FROM node:22-slim AS builder
 WORKDIR /app
+
+# Prisma 6 requires OpenSSL on slim Debian images
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
 
 # Copy workspace manifests
 COPY package.json package-lock.json* ./
 COPY packages/shared/package.json ./packages/shared/
 COPY server/package.json ./server/
+COPY client/package.json ./client/
 
-# Install dependencies (shared + server only)
+# Install workspace dependencies needed for server build
 RUN npm install --workspace=packages/shared --workspace=server
 
 # Copy source & Prisma schema
@@ -18,9 +23,12 @@ RUN npm run build --workspace=packages/shared \
  && npm run db:generate --workspace=server \
  && npm run build --workspace=server
 
-FROM node:22-alpine AS runner
+FROM node:22-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /app/package.json ./
 COPY --from=builder /app/node_modules ./node_modules
@@ -31,4 +39,4 @@ COPY --from=builder /app/server/package.json ./server/package.json
 COPY --from=builder /app/server/prisma ./server/prisma
 
 EXPOSE 4000
-CMD ["sh", "-c", "cd server && npx prisma db push --skip-generate && node dist/index.js"]
+CMD ["sh", "-c", "cd server && (npx prisma db push --skip-generate || echo '[boot] prisma db push skipped, using existing schema') && node dist/index.js"]
