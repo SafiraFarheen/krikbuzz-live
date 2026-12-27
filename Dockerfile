@@ -6,13 +6,13 @@ ENV NODE_ENV=development
 RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
-# Copy workspace manifests
-COPY package.json package-lock.json* ./
+# Copy workspace manifests (fresh Linux lock resolution avoids stale win32 optional deps)
+COPY package.json ./
 COPY packages/shared/package.json ./packages/shared/
 COPY server/package.json ./server/
 COPY client/package.json ./client/
 
-# Install ALL workspace dependencies (including devDependencies: typescript, prisma, @types/*)
+# Install ALL workspace dependencies (including devDependencies: typescript 5.8, prisma, @types/*)
 RUN npm install --include=dev --workspace=packages/shared --workspace=server
 
 # Copy source & Prisma schema
