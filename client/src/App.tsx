@@ -319,6 +319,7 @@ export default function App() {
                       <div className="p-3 sm:p-4">
                         <FanChatPanel
                           matchId={selectedMatchId}
+                          matchLabel={`${rt.snapshot.match.teamAShort} vs ${rt.snapshot.match.teamBShort}`}
                           messages={rt.chatMessages}
                           user={auth.user}
                           onRequireAuth={() => openAuth("login")}
